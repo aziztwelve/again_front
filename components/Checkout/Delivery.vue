@@ -133,7 +133,11 @@
 
       <!-- ======= ПОЧТА РОССИИ ======= -->
       <div v-if="isPochta" class="checkout__cdek">
-        <template v-if="isPochtaOffice">
+        <div v-if="pochtaCountryHint" class="checkout__yandex-hint">
+          <span class="checkout__yandex-hint-icon">🌍</span>
+          {{ pochtaCountryHint }}
+        </div>
+        <template v-else-if="isPochtaOffice">
           <div v-if="!cityName" class="checkout__yandex-hint">
             <span class="checkout__yandex-hint-icon">📍</span>
             Укажите населённый пункт, чтобы выбрать отделение Почты России.
@@ -161,7 +165,7 @@
             </div>
           </template>
         </template>
-        <div v-if="isPochtaCourier && !(cityName && address)" class="checkout__yandex-hint">
+        <div v-if="!pochtaCountryHint && isPochtaCourier && !(cityName && address)" class="checkout__yandex-hint">
           <span class="checkout__yandex-hint-icon">🚚</span>
           Заполните населённый пункт и адрес доставки, чтобы рассчитать стоимость.
         </div>
@@ -502,7 +506,7 @@ const isCdekDelivery = computed(() => isCdekPickup.value || isCdekCourier.value)
 // ─── Почта России ─────────────────────────────────────────────────────────────
 // Отделения, тарифы и данные доставки ведёт composables/usePochtaCheckout.ts.
 const {
-  isPochta, isOffice: isPochtaOffice, isCourier: isPochtaCourier, isInternational: isPochtaInternational,
+  isPochta, isOffice: isPochtaOffice, isCourier: isPochtaCourier, isInternational: isPochtaInternational, countryHint: pochtaCountryHint,
   offices: pochtaOffices, officesLoading: pochtaOfficesLoading, officesError: pochtaOfficesError,
   selectedOffice: pochtaSelectedOffice, modalOpen: pochtaModalOpen,
   tariffs: pochtaTariffs, selectedTariff: pochtaSelectedTariff, loading: pochtaLoading, error: pochtaError,

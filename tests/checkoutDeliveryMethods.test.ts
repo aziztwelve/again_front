@@ -17,10 +17,10 @@ const methods = [
 const codes = (list: Array<{ delivery_type_code?: string }>) => list.map((m) => m.delivery_type_code);
 
 describe('availableCheckoutDeliveryMethods', () => {
-    it('offers CDEK, Yandex and domestic Russian Post in checkout order for Russia', () => {
+    it('offers CDEK, Yandex and all four Russian Post methods in checkout order for Russia', () => {
         expect(codes(availableCheckoutDeliveryMethods(methods, 'RU'))).toEqual([
             'cdek_pickup', 'cdek_courier', 'cdek_postamat', 'yandex_pickup', 'yandex_courier',
-            'russian_post_office', 'russian_post_courier',
+            'russian_post_office', 'russian_post_courier', 'international_pickup', 'international_courier',
         ]);
     });
 
@@ -30,15 +30,18 @@ describe('availableCheckoutDeliveryMethods', () => {
         expect(codes(availableCheckoutDeliveryMethods(methods, undefined))).toContain('yandex_pickup');
     });
 
-    it.each(['EE', 'BY', 'KZ', 'KG'])('hides Yandex and domestic Russian Post, keeps CDEK and international Russian Post for %s', (country) => {
+    it.each(['EE', 'BY', 'KZ', 'KG'])('hides only Yandex for %s: CDEK and all four Russian Post methods stay', (country) => {
         expect(codes(availableCheckoutDeliveryMethods(methods, country))).toEqual([
-            'cdek_pickup', 'cdek_courier', 'cdek_postamat', 'international_pickup', 'international_courier',
+            'cdek_pickup', 'cdek_courier', 'cdek_postamat',
+            'russian_post_office', 'russian_post_courier', 'international_pickup', 'international_courier',
         ]);
     });
 
-    it('does not offer international Russian Post inside Russia', () => {
-        expect(codes(availableCheckoutDeliveryMethods(methods, 'RU'))).not.toContain('international_pickup');
-        expect(codes(availableCheckoutDeliveryMethods(methods, ''))).not.toContain('international_courier');
+    it('shows the same four Russian Post methods for any country (the hint explains a mismatch)', () => {
+        const post = (country: string) => codes(availableCheckoutDeliveryMethods(methods, country)).filter((code) => /^(russian_post_|international_)/.test(String(code)));
+
+        expect(post('RU')).toEqual(post('DE'));
+        expect(post('')).toHaveLength(4);
     });
 
     it('drops methods that are not offered in checkout at all', () => {
