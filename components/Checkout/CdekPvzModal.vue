@@ -27,6 +27,7 @@
 
 <script setup lang="ts">
 import { nextTick } from 'vue'
+import { matchesPvzSearch } from '~/utils/pvzSearch'
 interface Point { code: string; name?: string; work_time?: string; location?: { address?: string; address_full?: string; latitude?: number | string; longitude?: number | string } }
 const props = withDefaults(defineProps<{
   isOpen: boolean; points: Point[]; nearby?: boolean; pointType?: string; selectedCode?: string | null
@@ -41,7 +42,7 @@ const confirmText = computed(() => props.confirmLabel ?? `Выбрать это�
 const emit = defineEmits<{ close: []; select: [point: Point] }>()
 const query = ref(''); const selected = ref<Point | null>(null); const view = ref<'list' | 'map'>('list')
 const address = (point: Point) => point.location?.address ?? point.location?.address_full ?? ''
-const filtered = computed(() => { const value = query.value.toLowerCase().trim(); return value ? props.points.filter((point) => `${point.name ?? ''} ${address(point)}`.toLowerCase().includes(value)) : props.points })
+const filtered = computed(() => query.value.trim() ? props.points.filter((point) => matchesPvzSearch(query.value, point.name, address(point))) : props.points)
 const { load: loadYandexMaps, hasApiKey } = useYandexMaps(); const mapEl = ref<HTMLElement | null>(null); const mapError = ref(false)
 let ymaps: any = null; let map: any = null; let clusterer: any = null; const placemarks = new Map<string, any>()
 const coords = (point: Point): [number, number] | null => {

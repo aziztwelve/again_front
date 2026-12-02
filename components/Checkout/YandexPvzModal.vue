@@ -105,6 +105,7 @@
 
 <script setup lang="ts">
 import { nextTick } from 'vue';
+import { matchesPvzSearch } from '~/utils/pvzSearch';
 
 interface PvzPoint {
   id: string;
@@ -192,13 +193,8 @@ const distanceTo = (point: PvzPoint, [longitude, latitude]: [number, number]): n
 
 // ─── Фильтрация ────────────────────────────────────────────────────────────────
 const filteredPoints = computed(() => {
-  const q = searchQuery.value.toLowerCase().trim();
-  if (!q) return pvzList.value;
-  return pvzList.value.filter((p) => {
-    const name = p.name?.toLowerCase() ?? '';
-    const addr = formatAddress(p).toLowerCase();
-    return name.includes(q) || addr.includes(q);
-  });
+  if (!searchQuery.value.trim()) return pvzList.value;
+  return pvzList.value.filter((p) => matchesPvzSearch(searchQuery.value, p.name, formatAddress(p)));
 });
 
 // ─── Загрузка ПВЗ ─────────────────────────────────────────────────────────────
