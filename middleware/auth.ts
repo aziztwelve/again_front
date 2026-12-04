@@ -8,7 +8,8 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
     const isAuthenticated = authStore.isAuthenticated;
 
     if ( to.path.startsWith('/profile') && !isAuthenticated ) {
-        return navigateTo('/login');
+        // Запоминаем страницу, чтобы вернуть на неё после входа
+        return navigateTo({ path: '/login', query: { redirect: to.fullPath } });
     }
 
     if ( to.path === '/login' && isAuthenticated ) {

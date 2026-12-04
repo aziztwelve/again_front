@@ -7,6 +7,6 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
 
     const isAuthenticated = authStore.isAuthenticated;
     if ( isAuthenticated ){
-        return navigateTo('/profile/settings' );
+        return navigateTo( getAuthRedirect( to.query.redirect ) );
     }
 })

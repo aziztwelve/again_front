@@ -21,6 +21,9 @@ export default defineNuxtConfig({
     routeRules: {
         // Сохраняем рабочими старые ссылки из поисковой выдачи и публикаций.
         '/care': { redirect: '/useandcare' },
+        // Кабинет рендерим только в браузере: сервер не знает, вошёл ли клиент, и отправлял
+        // любую ссылку вида /profile/... на вход, а оттуда в «Контактные данные».
+        '/profile/**': { ssr: false },
     },
     compatibilityDate: '2025-05-15',
     devtools: {enabled: true},

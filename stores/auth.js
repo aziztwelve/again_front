@@ -31,7 +31,7 @@ export const useAuthStore = defineStore('authStore', () => {
         return data;
     }
 
-    const login = async (email, code) => {
+    const login = async (email, code, redirectTo = '/profile/settings') => {
         try {
             const {data, error} = await useApi('/check-verification', {
                 body: {
@@ -54,7 +54,7 @@ export const useAuthStore = defineStore('authStore', () => {
             //     localStorage.setItem('auth_token', data.value.token)
             // }
 
-            return navigateTo('/profile/settings');
+            return navigateTo(redirectTo);
         } catch (error) {
             throw error
         }

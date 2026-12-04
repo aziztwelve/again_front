@@ -1,7 +1,6 @@
 <template>
   <div class="profile-sales__item">
     <div class="profile-sales__item-media">
-      {{item.image_url}}
       <picture class="profile-sales__item-pic">
         <img :src="item.image_url ?? '/icons/promo-code/default.png'"
              class="profile-sales__item-img"

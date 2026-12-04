@@ -71,6 +71,7 @@ const loginForm = ref( {
 const formError = ref( '' );
 const codeError = ref( '' );
 
+const route = useRoute();
 const auth = useAuthStore();
 const isAuthenticated = computed( () => {
   return auth.isAuthenticated;
@@ -102,7 +103,11 @@ const login = async () => {
   formError.value = '';
   isLoading.value = true;
 
-  const { data } = await auth.login( loginForm.value.email, loginForm.value.verification_code );
+  const { data } = await auth.login(
+      loginForm.value.email,
+      loginForm.value.verification_code,
+      getAuthRedirect( route.query.redirect )
+  );
 
   if ( data.message ){
     formError.value = data.message;
