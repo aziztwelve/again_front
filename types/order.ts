@@ -55,6 +55,8 @@ export interface PublicOrder {
     cloudpayments_available: boolean;
     robokassa_available?: boolean;
     yandex_pay: YandexPayConfig;
+    /** Доплата: менеджер отправил ссылку, по заказу есть остаток (amount). */
+    topup?: { available: boolean; amount: number };
     total_amount: number;
     /** items_discount + promo_discount (на бэке = order.discount_amount). */
     discount_amount: number;

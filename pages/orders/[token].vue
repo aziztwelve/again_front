@@ -40,8 +40,11 @@
                     :disabled="isPaymentStarting"
                     @click="isRobokassaOrder ? startRobokassa() : startCloudPayments()"
                 >
-                  {{ isPaymentStarting ? 'Открываем оплату…' : 'Оплатить онлайн' }}
+                  {{ isPaymentStarting ? 'Открываем оплату…' : (isTopup ? `Доплатить ${formatPrice(topupAmount)} ₽` : 'Оплатить онлайн') }}
                 </button>
+                <span v-if="isTopup" class="order-view__state order-view__state--minor">
+                  Сумма заказа изменилась, к доплате {{ formatPrice(topupAmount) }} ₽
+                </span>
                 <div
                     v-if="canBePaid && isYandexPayOrder"
                     ref="yandexPayButton"
@@ -273,7 +276,12 @@ useHead(() => ({
 
 const orderStatusLabel = computed(() => order.value?.status?.label || null);
 const paymentStatusLabel = computed(() => order.value?.payment_status?.label || null);
-const canBePaid = computed(() => ['pending', 'failed'].includes(order.value?.payment_status?.value ?? ''));
+// Доплата: заказ уже оплачен, менеджер отправил ссылку на остаток.
+const isTopup = computed(() => order.value?.topup?.available === true);
+const topupAmount = computed(() => Number(order.value?.topup?.amount ?? 0));
+const canBePaid = computed(() => isTopup.value || ['pending', 'failed'].includes(order.value?.payment_status?.value ?? ''));
+// Оплата завершена: заказ оплачен и остатка к доплате не осталось.
+const isFullyPaid = () => order.value?.payment_status?.value === 'paid' && order.value?.topup?.available !== true;
 const isCloudPaymentsOrder = computed(() => order.value?.cloudpayments_available === true);
 const isRobokassaOrder = computed(() => order.value?.robokassa_available === true);
 const isYandexPayOrder = computed(() => order.value?.yandex_pay?.available === true);
@@ -454,7 +462,7 @@ const watchRobokassaPayment = async () => {
     // refreshNuxtData() перезапустил бы и POST intent (useApi = useFetch) — создавал бы платёж каждые 6 с.
     if (attempt % 5 === 4) await syncRobokassaStatus();
     await refreshOrder();
-    if (order.value?.payment_status?.value === 'paid') {
+    if (isFullyPaid()) {
       showToast('Платёж принят. Спасибо за заказ!');
       await onOrderPaid();
       return;
@@ -509,7 +517,7 @@ const pollOrderPaymentStatus = async () => {
   for (let attempt = 0; attempt < 4; attempt += 1) {
     await syncRobokassaStatus();
     await refreshOrder();
-    if (order.value?.payment_status?.value === 'paid') {
+    if (isFullyPaid()) {
       await onOrderPaid();
       break;
     }
@@ -597,7 +605,7 @@ const pollYandexPayStatus = async () => {
   // ожидание покупателя, если webhook ещё находится в доставке.
   for (let attempt = 0; attempt < 4; attempt += 1) {
     await syncYandexPayStatus();
-    if (order.value?.payment_status.value === 'paid') break;
+    if (isFullyPaid()) break;
     if (attempt < 3) await new Promise((resolve) => window.setTimeout(resolve, 3000));
   }
 };
