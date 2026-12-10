@@ -14,7 +14,10 @@ export default defineNuxtConfig({
             link: [{rel: 'icon', href: "/favicon.ico"}],
             meta: [
                 {name: 'viewport', content: 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no'},
-                {name: 'yandex-verification', content: 'a8189c5e7213294d'}
+                {name: 'yandex-verification', content: 'a8189c5e7213294d'},
+                // Описание сайта для поисковой выдачи и превью ссылок; страница может задать своё через useHead.
+                {name: 'description', content: 'Менструальные трусы AGAIN и косметика – умная гигиена, разработано с врачами. Комфорт, эстетика, здоровье'},
+                {property: 'og:description', content: 'Менструальные трусы AGAIN и косметика – умная гигиена, разработано с врачами. Комфорт, эстетика, здоровье'}
             ]
         },
     },
