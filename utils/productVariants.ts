@@ -8,6 +8,13 @@ const sizeRank = (size: string): number => {
     return index === -1 ? Number.POSITIVE_INFINITY : index;
 };
 
+// Товар можно положить в корзину из списка (избранное, карточка) сразу, без страницы товара, только когда у него
+// точно нет вариантов. Если у товара есть размеры или признак неизвестен (старая запись в localStorage), вариант
+// нужно выбрать на странице товара: позиция без варианта у такого товара уходила на склад без размера
+// (заказ 42099, 2026-11-27).
+export const canAddToCartWithoutVariant = (product: { has_variants?: boolean | null } | null | undefined): boolean =>
+    product?.has_variants === false;
+
 export const variantInStock = (variant: AvailableVariation): boolean =>
     variant.in_stock !== false && Number(variant.quantity ?? 0) > 0;
 

@@ -37,6 +37,9 @@
 }
 
 .mini-cart__item-btn {
+  display: inline-block;
+  text-align: center;
+  text-decoration: none;
   padding: .836rem 5.2rem .664rem;
   border-radius: 6.5rem;
   background: var(--fg-red);

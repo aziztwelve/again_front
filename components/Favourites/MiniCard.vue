@@ -34,18 +34,28 @@
     </div>
     <div class="mini-cart__item-last">
       <template v-if="product.stock_quantity > 0">
-        <Quantity
-            :value="1"
-            :with-title="false"
-            @get-quantity="getQuantity"
-        />
-        <button
-            v-if="product.price"
+        <!-- У товара с размерами размер выбирают на странице товара: без него в корзину не кладём. -->
+        <NuxtLink
+            v-if="!canQuickAdd"
+            :to="to"
             class="mini-cart__item-btn"
-            @click="handleAddToCart"
         >
-          в корзину
-        </button>
+          выбрать размер
+        </NuxtLink>
+        <template v-else>
+          <Quantity
+              :value="1"
+              :with-title="false"
+              @get-quantity="getQuantity"
+          />
+          <button
+              v-if="product.price"
+              class="mini-cart__item-btn"
+              @click="handleAddToCart"
+          >
+            в корзину
+          </button>
+        </template>
       </template>
       <template v-else>
         <div class="mini-cart__item-not">Нет в наличии</div>
@@ -56,6 +66,7 @@
 
 <script setup lang="ts">
 import type {Product} from "~/types/catalog";
+import {canAddToCartWithoutVariant} from "~/utils/productVariants";
 
 const props = defineProps<{
   product: Product
@@ -70,7 +81,11 @@ const getQuantity = ( value: number ) => {
   quantity.value = value;
 }
 
+const canQuickAdd = computed( () => canAddToCartWithoutVariant( props.product ) );
+
 const handleAddToCart = () => {
+  if ( !canQuickAdd.value ) return;
+
   cartStore.addToCart( props.product, quantity.value );
   showToast( 'Товар добавлен в корзину' );
 }
