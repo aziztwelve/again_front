@@ -537,8 +537,13 @@ export const useCartStore = defineStore('cartStore', () => {
         const { data, error } = await useApi(`/promo-codes/validate?${params.toString()}`, {});
         const status = error.value?.statusCode ?? error.value?.status;
         if (error.value && status >= 400 && status < 500) {
-            // Промокод больше не подходит к составу корзины.
+            // Промокод больше не подходит к составу корзины. Причину (например, «заказ от 3 000 ₽») показываем.
+            const reason = error.value.data?.message || '';
             removePromoFromCart();
+            if (reason) {
+                promoMessage.value = reason;
+                promoClass.value = 'error';
+            }
             return;
         }
         if (!error.value && data.value?.success) {
