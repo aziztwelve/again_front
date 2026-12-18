@@ -17,6 +17,7 @@
         <li><NuxtLink to="/useandcare">Правила ухода и&nbsp;использования</NuxtLink></li>
         <li><NuxtLink to="/faq">Отвечаем на ваши вопросы</NuxtLink></li>
         <li><NuxtLink to="/sertificates">Сертификаты</NuxtLink></li>
+        <li><NuxtLink to="/promo-terms">Условия акций</NuxtLink></li>
       </ul>
     </div>
   </div>

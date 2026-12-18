@@ -8,6 +8,9 @@ export interface Sale {
     code: string,
     image_url?: string,
     expires_at: string
+    starts_at?: string | null,
+    min_order_amount?: string | null,
+    template_type?: string | null,
     birthday_discount: boolean,
     notified_at: string
 }

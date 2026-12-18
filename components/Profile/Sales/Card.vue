@@ -1,5 +1,5 @@
 <template>
-  <div class="profile-sales__item">
+  <div class="profile-sales__item" :class="{ '_certificate': isCertificate }">
     <div class="profile-sales__item-media">
       <picture class="profile-sales__item-pic">
         <img :src="item.image_url ?? '/icons/promo-code/default.png'"
@@ -11,7 +11,9 @@
     <div class="profile-sales__item-title" v-if="item.code">{{ item.code }}</div>
     <div class="profile-sales__item-text" v-if="item.description">{{ item.description }}</div>
     <div class="profile-sales__item-info">
+      <p v-if="startsLater"><strong>Действует с: </strong> {{ startLabel }}</p>
       <p><strong>Дата окончания: </strong> {{ getDate(item) }}</p>
+      <p v-if="minOrder"><strong>Заказ от: </strong> {{ minOrder }} ₽</p>
       <p><strong>Тип: </strong> {{ discountType[item.discount_type] }}</p>
       <p><strong>Сумма: </strong> {{ getFormatPrice().formattedPrice(item.discount_amount) }}
         {{ discountCurrency[item.discount_type] }}</p>
@@ -33,6 +35,23 @@ import {discountCurrency, discountType, type Sale} from "~/types/sales";
 const props = defineProps<{
   item: Sale
 }>();
+
+// Сертификат из «Красного конверта»: картинка 2:1 показывается целиком, а привязан к клиенту сразу после заказа,
+// хотя начинает действовать позже (1 января), поэтому до начала пишем «Действует с…».
+const isCertificate = computed(() => props.item.template_type === 'red_envelope');
+
+const startsLater = computed(() => {
+  if (!props.item.starts_at) return false;
+  const start = new Date(props.item.starts_at.replace(' ', 'T'));
+  return !isNaN(start.getTime()) && start.getTime() > Date.now();
+});
+
+const startLabel = computed(() => props.item.starts_at ? getDateFormat().formattedDate(props.item.starts_at) : '');
+
+const minOrder = computed(() => {
+  const min = Number(props.item.min_order_amount);
+  return min > 0 ? getFormatPrice().formattedPrice(min) : '';
+});
 
 const buttonActive = ref(false);
 const buttonTitle = ref('Скопировать');
@@ -80,6 +99,21 @@ function addDays(dateString: string, days: number) {
   @media (max-width: $mobile) {
     max-width: 100%;
   }
+}
+
+.profile-sales__item._certificate {
+  max-width: 56rem;
+  grid-column: span 2;
+
+  @media (max-width: $mobile) {
+    max-width: 100%;
+    grid-column: auto;
+  }
+}
+
+.profile-sales__item._certificate .profile-sales__item-pic {
+  min-height: 0;
+  aspect-ratio: 2 / 1;
 }
 
 .profile-sales__item-media {

@@ -159,6 +159,10 @@ const menuItems = computed(() => {
           link: '/sertificates',
           title: 'Сертификаты',
         },
+        {
+          link: '/promo-terms',
+          title: 'Условия акций',
+        },
       ]
     },
     {
