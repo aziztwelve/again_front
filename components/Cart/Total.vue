@@ -14,6 +14,12 @@
           <span class="cart-summary__item-price discount">-{{ getFormatPrice().formattedPrice(cart.regularDiscount) }} ₽</span>
         </div>
 
+        <!-- Скидка по ступенчатой акции -->
+        <div class="cart-summary__item" v-if="cart.tierDiscount > 0">
+          <span class="cart-summary__item-title">Скидка по акции</span>
+          <span class="cart-summary__item-price discount">-{{ getFormatPrice().formattedPrice(cart.tierDiscount) }} ₽</span>
+        </div>
+
         <!-- Скидка по промокоду -->
         <div class="cart-summary__item" v-if="cart.promoDiscount > 0">
           <span class="cart-summary__item-title promo">Промокод</span>
@@ -44,6 +50,7 @@
     </div>
 
     <div class="cart__total-bottom">
+      <CartTieredPromotions />
       <CartSubtotal :with-delivery="withDelivery"/>
 
       <!-- 🆕 НОВОЕ: Уведомление если полностью оплачено картой -->

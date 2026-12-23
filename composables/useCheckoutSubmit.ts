@@ -372,8 +372,18 @@ export function useCheckoutSubmit(deps: CheckoutSubmitDeps) {
         // долго сидел на /checkout и за это время на бэке поменялась скидка.
         // Если цена реально изменилась, показываем ошибку и просим клиента
         // пересмотреть итог. Сервер также толерантен к «лишней» цене,
-        // но мы хотим, чтобы юзер увидел реальную сумму ДО клика.
-        await cartStore.refreshPrices();
+        // но мы хотим, чтобы юзер увидел реальную сумму ДО клика: например, акция
+        // закончилась, пока покупатель заполнял форму.
+        const shownTotal = cartStore.total;
+        const { removed } = await cartStore.recalculatePrices();
+        if (removed > 0) {
+            await showError('Часть товаров закончилась, мы убрали их из корзины. Проверьте состав и сумму заказа и нажмите «Оформить» ещё раз.');
+            return { success: false };
+        }
+        if (cartStore.total > shownTotal + 0.01) {
+            await showError('Цены или скидки изменились, и сумма заказа стала больше. Проверьте новый итог и нажмите «Оформить» ещё раз.');
+            return { success: false };
+        }
 
         // 7. POST на единый публичный endpoint /public/orders.
         const body = buildPayload();

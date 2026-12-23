@@ -95,24 +95,7 @@ const checkAndApplyPromoCode = async () => {
   isLoading.value = true;
 
   try {
-    const params = new URLSearchParams();
-    params.append('code', promoCodeInput.value.trim());
-
-    // Собираем товары из корзины
-    cart.cart.forEach(item => {
-      const productId = item.id;
-      const variantId = item?.selected_variant?.id ?? item?.product_variant_id ?? null;
-
-      if (variantId) {
-        params.append(`product_ids[${productId}][]`, String(variantId));
-      } else {
-        params.append(`product_ids[${productId}]`, '');
-      }
-      // Количества нужны для фиксированного промокода: его номинал делится на весь заказ.
-      params.append(`quantities[${productId}][${variantId ?? 0}]`, String(Math.max(1, Number(item.quantity) || 1)));
-    });
-
-    const {data, error} = await useApi(`/promo-codes/validate?${params.toString()}`, {});
+    const {data, error} = await cart.validatePromoCode(promoCodeInput.value.trim());
 
     if (error.value) {
       cart.promoMessage = error.value.data?.message || 'Промокод недействителен';

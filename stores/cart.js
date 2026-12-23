@@ -4,6 +4,7 @@ import { GIFT_CERTIFICATE } from "~/constants/index.js";
 import { useGiftCardPaymentStore } from './giftCardPayment';
 import { useGiftCardPurchaseStore } from './giftCardPurchase';
 import { usePromotionStore } from './promotion';
+import { buildPromoValidateQuery, cartCompositionKey, splitUnitDiscount } from '~/utils/cartPricing';
 
 export const useCartStore = defineStore('cartStore', () => {
     const quantity = ref(0);
@@ -20,6 +21,10 @@ export const useCartStore = defineStore('cartStore', () => {
     const promoType = ref('');
     const promoDiscount = ref(0);
     const regularDiscount = ref(0);
+
+    // Ступенчатые акции («3 товара — 10%»): скидка в сумме и состояние ступеней для показа.
+    const tierDiscount = ref(0);
+    const tieredPromotions = ref([]);
 
     // ========================================
     // COMPUTED
@@ -54,7 +59,31 @@ export const useCartStore = defineStore('cartStore', () => {
             const promotionStore = usePromotionStore();
             promotionStore.checkApplicable(cart.value, total.value, !!promoCode.value);
         }
+
+        if (cart.value.length > 0) scheduleRecalculation();
     }
+
+    /** Состояние, для которого считались цены: по нему отбрасываем устаревшие ответы сервера. */
+    const pricingKey = () => `${cartCompositionKey(cart.value)}#${promoCode.value}`;
+
+    // useFetch переиспользует запрос с тем же адресом и телом вместе со старым заголовком авторизации:
+    // после входа в аккаунт та же корзина получила бы гостевые цены. Поэтому ключ каждый раз новый.
+    let pricingRequestId = 0;
+    const requestPricing = (url, options = {}, method = 'GET') =>
+        useApi(url, { ...options, key: `cart-pricing-${++pricingRequestId}` }, '', method);
+
+    /** Цены корзины с промокодом: ответ передаётся в applyPromoToCart. */
+    const validatePromoCode = (code) =>
+        requestPricing(`/promo-codes/validate?${buildPromoValidateQuery(code, cart.value)}`);
+
+    /** Цена выбранного варианта: её предпочитают итог корзины и заказ. */
+    const setVariantPrice = (item, price, oldPrice) => {
+        if (!item.selected_variant || item.product_variant_id !== item.selected_variant.id) return false;
+        const changed = Math.abs((parseFloat(item.selected_variant.price) || 0) - price) > 0.01;
+        if (changed) item.selected_variant.price = price;
+        item.selected_variant.old_price = oldPrice;
+        return changed;
+    };
 
     const addToCart = async (product, quantity = 1, variant = null, color = null) => {
         let item = cart.value.find((item) => item.id === product.id);
@@ -152,6 +181,7 @@ export const useCartStore = defineStore('cartStore', () => {
         sale.value = 0;
         promoDiscount.value = 0;
         regularDiscount.value = 0;
+        tierDiscount.value = 0;
 
         cart.value.forEach((item) => {
             const qty = item.quantity ?? 1;
@@ -164,8 +194,9 @@ export const useCartStore = defineStore('cartStore', () => {
                 total.value += qty * finalPrice;
                 subtotal.value += qty * originalPrice;
 
-                const itemRegularDiscount = originalPrice - priceAfterDiscount;
-                regularDiscount.value += qty * itemRegularDiscount;
+                const unitDiscount = splitUnitDiscount(originalPrice - priceAfterDiscount, item.tier_discount);
+                regularDiscount.value += qty * unitDiscount.regular;
+                tierDiscount.value += qty * unitDiscount.tier;
 
                 const itemPromoDiscount = item.savings?.promo_savings || 0;
                 promoDiscount.value += qty * itemPromoDiscount;
@@ -187,7 +218,9 @@ export const useCartStore = defineStore('cartStore', () => {
                 subtotal.value += qty * unitOldPrice;
 
                 const itemDiscount = unitOldPrice - unitPrice;
-                regularDiscount.value += qty * itemDiscount;
+                const unitDiscount = splitUnitDiscount(itemDiscount, item.tier_discount);
+                regularDiscount.value += qty * unitDiscount.regular;
+                tierDiscount.value += qty * unitDiscount.tier;
                 sale.value += qty * itemDiscount;
             }
         });
@@ -278,12 +311,14 @@ export const useCartStore = defineStore('cartStore', () => {
         sale.value = 0;
         promoDiscount.value = 0;
         regularDiscount.value = 0;
+        tierDiscount.value = 0;
 
         promoCode.value = '';
         promoData.value = null;
         promoMessage.value = '';
         promoClass.value = '';
         promoType.value = '';
+        tieredPromotions.value = [];
 
         // 🔧 ОБНОВЛЕНО: Очищаем через stores
         const giftCardPaymentStore = useGiftCardPaymentStore();
@@ -309,6 +344,7 @@ export const useCartStore = defineStore('cartStore', () => {
 
         promoCode.value = promo_code.code;
         promoData.value = promo_code;
+        tieredPromotions.value = responseData.tiered_promotions || [];
 
         switch (promo_code.discount_behavior) {
             case 'replace':
@@ -351,6 +387,8 @@ export const useCartStore = defineStore('cartStore', () => {
                 item.promo_code_info = foundApplicable.promo_code_info;
                 item.promo_code_applied = foundApplicable.promo_code_applied;
                 item.discount = foundApplicable.discount;
+                item.tier_discount = foundApplicable.tier_discount;
+                setVariantPrice(item, item.price_after_discount, item.old_price);
             } else {
                 const foundNotApplicable = not_applicable_products?.find(
                     (product) =>
@@ -368,6 +406,9 @@ export const useCartStore = defineStore('cartStore', () => {
                     item.promo_code_applied = false;
                     item.promo_code_info = null;
                     item.discount = foundNotApplicable.discount;
+                    item.tier_discount = foundNotApplicable.tier_discount;
+                    item.price = item.price_after_discount;
+                    setVariantPrice(item, item.price_after_discount, item.old_price);
                 }
             }
         });
@@ -396,6 +437,8 @@ export const useCartStore = defineStore('cartStore', () => {
         promoType.value = '';
 
         countCartTotal();
+        // Акция, которая не суммируется с промокодом, снова начинает действовать.
+        scheduleRecalculation();
     };
 
     /**
@@ -408,61 +451,57 @@ export const useCartStore = defineStore('cartStore', () => {
      * вернёт PRICE_MISMATCH. Вызываем этот метод на /checkout (а также
      * перед сабмитом), чтобы синхронизировать.
      *
+     * Цена приходит уже со ступенчатой скидкой акции: она зависит от количества
+     * товаров, поэтому метод вызывается и при каждом изменении состава корзины.
+     *
+     * @param {{ removeUnavailable?: boolean }} options убирать ли из корзины снятые с продажи товары
      * @returns {Promise<{ changed: boolean, removed: number }>}
      *   changed — поменялась ли цена хотя бы у одного товара;
      *   removed — сколько товаров стало недоступно и было удалено из корзины.
      */
-    const refreshPrices = async () => {
+    const refreshPrices = async ({ removeUnavailable = true } = {}) => {
+        const unchanged = { changed: false, removed: 0 };
         if (!cart.value.length) {
-            return { changed: false, removed: 0 };
+            tieredPromotions.value = [];
+            return unchanged;
         }
 
         const items = cart.value.map((item) => ({
             product_id: item.id,
             product_variant_id: item.product_variant_id ?? null,
+            quantity: Number(item.quantity) || 1,
         }));
+        const requestedFor = pricingKey();
 
         try {
-            const { data, error } = await useApi('/public/cart/refresh-prices', {
-                body: { items },
-            }, '', 'POST');
+            const { data, error } = await requestPricing('/public/cart/refresh-prices', {
+                body: {
+                    items,
+                    has_promo_code: !!promoCode.value || cart.value.some((item) => item.promo_code_applied),
+                },
+            }, 'POST');
 
             if (error.value || !data.value?.success) {
                 console.warn('[Cart] refreshPrices failed', error.value);
-                return { changed: false, removed: 0 };
+                return unchanged;
             }
 
-            const fresh = data.value.items || [];
-            let changed = false;
-            let removed = 0;
+            // Пока шёл запрос, корзина или промокод изменились: эти цены уже не про неё.
+            if (requestedFor !== pricingKey()) return unchanged;
 
-            // Удаляем недоступные товары и обновляем цены оставшимся
-            cart.value = cart.value.filter((item) => {
+            const fresh = data.value.items || [];
+            const unavailable = new Set();
+            let changed = false;
+
+            cart.value.forEach((item) => {
                 const match = fresh.find(
                     (f) => f.product_id === item.id
                         && (f.product_variant_id ?? null) === (item.product_variant_id ?? null),
                 );
 
                 if (!match || match.available === false) {
-                    removed += 1;
-                    return false;
-                }
-
-                // Если на товаре висел применённый промокод — НЕ трогаем item.price,
-                // т.к. её насчитал /public/promotions или промокод-эндпоинт.
-                // Просто обновим «справочные» поля, чтобы UI показывал свежий old_price.
-                if (item.promo_code_applied) {
-                    if (item.old_price !== match.old_price) {
-                        item.old_price = match.old_price;
-                        changed = true;
-                    }
-                    return true;
-                }
-
-                const newPrice = match.price;
-                if (Math.abs((parseFloat(item.price) || 0) - newPrice) > 0.01) {
-                    item.price = newPrice;
-                    changed = true;
+                    unavailable.add(item);
+                    return;
                 }
 
                 if ((item.old_price ?? null) !== match.old_price) {
@@ -470,31 +509,37 @@ export const useCartStore = defineStore('cartStore', () => {
                     changed = true;
                 }
 
-                item.discount_percentage = match.discount_percentage;
-                item.total_discount = match.total_discount;
-
                 // Если у товара есть selected_variant — синхронизируем и там,
                 // т.к. getCartForCheckout() предпочитает selected_variant.price.
-                if (item.selected_variant && item.product_variant_id === match.product_variant_id) {
-                    if (Math.abs((parseFloat(item.selected_variant.price) || 0) - newPrice) > 0.01) {
-                        item.selected_variant.price = newPrice;
-                        changed = true;
-                    }
-                    item.selected_variant.old_price = match.old_price;
+                if (setVariantPrice(item, match.price, match.old_price)) changed = true;
+
+                // Если на товаре висит применённый промокод — НЕ трогаем item.price:
+                // её насчитал промокод-эндпоинт.
+                if (item.promo_code_applied) return;
+
+                if (Math.abs((parseFloat(item.price) || 0) - match.price) > 0.01) {
+                    item.price = match.price;
+                    changed = true;
                 }
 
-                return true;
+                item.discount_percentage = match.discount_percentage;
+                item.total_discount = match.total_discount;
+                item.tier_discount = match.tier_discount;
             });
 
-            if (changed || removed) {
-                countCartTotal();
-                countInCart();
+            const removed = removeUnavailable ? unavailable.size : 0;
+            if (removed) {
+                cart.value = cart.value.filter((item) => !unavailable.has(item));
             }
+
+            tieredPromotions.value = data.value.tiered_promotions || [];
+            countCartTotal();
+            countInCart();
 
             return { changed, removed };
         } catch (e) {
             console.warn('[Cart] refreshPrices threw', e);
-            return { changed: false, removed: 0 };
+            return unchanged;
         }
     };
 
@@ -515,31 +560,24 @@ export const useCartStore = defineStore('cartStore', () => {
         return giftCardPaymentStore.getFinalTotal(total.value);
     };
 
-    // Фиксированный промокод — скидка на весь заказ, поэтому доля каждой позиции зависит
-    // от состава и количеств корзины. При их смене пересчитываем промокод на сервере,
+    // Скидка промокода зависит от состава корзины: фиксированный номинал делится на весь заказ,
+    // а процент считается от цены со ступенчатой скидкой. Поэтому пересчитываем его на сервере,
     // иначе цены на витрине разойдутся с расчётом при оформлении.
-    let promoRevalidateTimer = null;
-    const revalidateFixedPromo = async () => {
-        if (!promoCode.value || promoData.value?.discount_type !== 'fixed' || !cart.value.length) return;
+    const revalidatePromo = async () => {
+        if (!promoCode.value || !cart.value.length) return;
 
-        const params = new URLSearchParams();
-        params.append('code', promoCode.value);
-        cart.value.forEach((item) => {
-            const variantId = item?.selected_variant?.id ?? item?.product_variant_id ?? null;
-            if (variantId) {
-                params.append(`product_ids[${item.id}][]`, String(variantId));
-            } else {
-                params.append(`product_ids[${item.id}]`, '');
-            }
-            params.append(`quantities[${item.id}][${variantId ?? 0}]`, String(Math.max(1, Number(item.quantity) || 1)));
-        });
+        const requestedFor = pricingKey();
+        const { data, error } = await validatePromoCode(promoCode.value);
+        if (requestedFor !== pricingKey()) return;
 
-        const { data, error } = await useApi(`/promo-codes/validate?${params.toString()}`, {});
         const status = error.value?.statusCode ?? error.value?.status;
-        if (error.value && status >= 400 && status < 500) {
+        // 429 — слишком частые запросы, к самому промокоду это не относится.
+        if (error.value && status >= 400 && status < 500 && status !== 429) {
             // Промокод больше не подходит к составу корзины. Причину (например, «заказ от 3 000 ₽») показываем.
             const reason = error.value.data?.message || '';
             removePromoFromCart();
+            clearTimeout(recalculateTimer);
+            await refreshPrices({ removeUnavailable: false });
             if (reason) {
                 promoMessage.value = reason;
                 promoClass.value = 'error';
@@ -551,14 +589,26 @@ export const useCartStore = defineStore('cartStore', () => {
         }
     };
 
+    let recalculateTimer = null;
+
+    /** Полный пересчёт цен корзины: скидки товаров, ступенчатые акции, промокод. */
+    const recalculatePrices = async (options = {}) => {
+        clearTimeout(recalculateTimer);
+        const result = await refreshPrices(options);
+        await revalidatePromo();
+        return result;
+    };
+
+    // Сам пересчёт товары из корзины не убирает: это делает только страница оформления.
+    const scheduleRecalculation = () => {
+        if (!import.meta.client) return;
+        clearTimeout(recalculateTimer);
+        recalculateTimer = setTimeout(() => recalculatePrices({ removeUnavailable: false }), 300);
+    };
+
     if (import.meta.client) {
-        watch(
-            () => cart.value.map((item) => `${item.id}:${item.product_variant_id ?? item.selected_variant?.id ?? 0}:${item.quantity ?? 1}`).join('|'),
-            () => {
-                clearTimeout(promoRevalidateTimer);
-                promoRevalidateTimer = setTimeout(revalidateFixedPromo, 300);
-            }
-        );
+        // Вход и выход из аккаунта меняют доступные скидки и акции (сегменты клиентов).
+        watch(() => `${cartCompositionKey(cart.value)}#${useAuthStore().token ?? ''}`, scheduleRecalculation);
     }
 
     return {
@@ -576,6 +626,8 @@ export const useCartStore = defineStore('cartStore', () => {
         applyPromoToCart,
         removePromoFromCart,
         refreshPrices,
+        recalculatePrices,
+        validatePromoCode,
         getItemInfo,
         quantity,
         subtotal,
@@ -588,6 +640,8 @@ export const useCartStore = defineStore('cartStore', () => {
         promoType,
         promoDiscount,
         regularDiscount,
+        tierDiscount,
+        tieredPromotions,
         hasGiftCertificateInCart,
         isElectronicGiftCardOnly,
         requiresDelivery,
