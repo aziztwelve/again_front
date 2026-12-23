@@ -147,6 +147,8 @@
 definePageMeta( {
   title: 'Публичная оферта'
 } )
+
+usePageSeo('/oferta', 'Публичная оферта', 'Публичная оферта интернет-магазина AGAIN: условия продажи товаров.');
 </script>
 
 <style scoped lang="scss">

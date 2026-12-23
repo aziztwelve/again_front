@@ -3,7 +3,7 @@
     <div class="header__container container">
       <div class="header__top">
         <NuxtLink to="/" class="header__logo">
-          <img src="/img/logo.again/logo.svg" alt="">
+          <img src="/img/logo.again/logo.svg" alt="AGAIN">
         </NuxtLink>
         <div class="header__top-left">
           <HeaderSocials/>

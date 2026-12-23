@@ -5,7 +5,7 @@
         <div class="footer__top-left">
           <div class="footer__main">
             <NuxtLink to="/" class="footer__logo">
-              <img src="/img/logo.again/logo-white.svg" alt="">
+              <img src="/img/logo.again/logo-white.svg" alt="AGAIN">
             </NuxtLink>
             <div class="footer__info">
               ООО ЭГЕЙН<br> ИНН 4707052811<br> ОГРН 1234700025196

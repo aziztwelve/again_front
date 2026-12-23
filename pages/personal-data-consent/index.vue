@@ -32,6 +32,8 @@
 definePageMeta({
   title: 'Согласие на обработку персональных данных'
 })
+
+usePageSeo('/personal-data-consent', 'Согласие на обработку персональных данных', 'Согласие на обработку персональных данных покупателей AGAIN.');
 </script>
 
 <style scoped lang="scss">

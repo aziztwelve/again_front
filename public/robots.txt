@@ -1,2 +1,8 @@
-User-Agent: *
-Disallow:
+User-agent: *
+Disallow: /admin
+
+User-agent: Yandex
+Disallow: /admin
+Clean-param: utm_source&utm_medium&utm_campaign&utm_content&utm_term&ysclid&yclid&gclid
+
+Sitemap: https://again8.ru/sitemap.xml

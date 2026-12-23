@@ -67,6 +67,8 @@
 definePageMeta( {
   title: 'Обмен и возврат',
 } )
+
+usePageSeo('/returns', 'Обмен и возврат', 'Как обменять или вернуть товар, купленный в интернет-магазине AGAIN: условия, сроки и порядок.');
 </script>
 
 <style scoped lang="scss">

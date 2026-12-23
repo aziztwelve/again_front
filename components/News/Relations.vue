@@ -2,7 +2,7 @@
   <section class="section news news__related" v-if="list && list.length > 0">
     <div class="news__container container">
       <div class="news__header block__header @@title_class">
-        <div class="block__header-title">Вам может быть это&nbsp;интересно!</div>
+        <h2 class="block__header-title">Вам может быть это&nbsp;интересно!</h2>
       </div>
       <ClientOnly>
         <swiper-container

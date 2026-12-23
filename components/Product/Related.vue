@@ -61,7 +61,8 @@ import type {Catalog} from "~/types/catalog";
 import { register } from 'swiper/element/bundle';
 register();
 
-const { data: products } = await useApi<Catalog>( '/products' );
+// Слайдер рисуется только в браузере, поэтому и товары для него в HTML страницы не кладём.
+const { data: products } = await useApi<Catalog>( '/products', { server: false, lazy: true } );
 const slider = ref( null );
 </script>
 

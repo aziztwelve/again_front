@@ -3,7 +3,7 @@
   <section class="section news news-page">
     <div class="news__container container">
       <div class="news__header block__header @@title_class">
-        <div class="block__header-title">Вам может быть это&nbsp;интересно!</div>
+        <h1 class="block__header-title">Полезное о&nbsp;менструации и&nbsp;женской гигиене</h1>
       </div>
       <NewsGrid :list="list"/>
     </div>
@@ -12,8 +12,10 @@
 
 <script setup lang="ts">
 definePageMeta({
-  title: 'Статьи',
+  title: 'Полезное',
 });
+
+usePageSeo('/articles', 'Полезное', 'Статьи AGAIN о менструации, менструальном белье, уходе за ним и женском здоровье.');
 
 const list = blogQuery().getList();
 </script>

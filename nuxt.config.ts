@@ -11,19 +11,24 @@ export default defineNuxtConfig({
 
     app: {
         head: {
-            link: [{rel: 'icon', href: "/favicon.ico"}],
+            htmlAttrs: {lang: 'ru'},
+            link: [
+                {rel: 'icon', href: '/favicon.ico', sizes: '48x48'},
+                {rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml'},
+                {rel: 'apple-touch-icon', href: '/apple-touch-icon.png', sizes: '180x180'},
+                {rel: 'manifest', href: '/site.webmanifest'},
+            ],
             meta: [
-                {name: 'viewport', content: 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no'},
+                {name: 'viewport', content: 'width=device-width, initial-scale=1'},
                 {name: 'yandex-verification', content: 'a8189c5e7213294d'},
-                // Описание сайта для поисковой выдачи и превью ссылок; страница может задать своё через useHead.
-                {name: 'description', content: 'Менструальные трусы AGAIN и косметика – умная гигиена, разработано с врачами. Комфорт, эстетика, здоровье'},
-                {property: 'og:description', content: 'Менструальные трусы AGAIN и косметика – умная гигиена, разработано с врачами. Комфорт, эстетика, здоровье'}
+                {name: 'theme-color', content: '#ffffff'},
+                {property: 'og:site_name', content: 'AGAIN'},
+                {property: 'og:locale', content: 'ru_RU'},
             ]
         },
     },
     routeRules: {
-        // Сохраняем рабочими старые ссылки из поисковой выдачи и публикаций.
-        '/care': { redirect: '/useandcare' },
+        // Старые адреса и дубли – в server/utils/redirects.ts.
         // Кабинет рендерим только в браузере: сервер не знает, вошёл ли клиент, и отправлял
         // любую ссылку вида /profile/... на вход, а оттуда в «Контактные данные».
         '/profile/**': { ssr: false },

@@ -13,7 +13,7 @@
         >
           <img
               :src="banner.mobile_url || banner.desktop_url || ''"
-              :alt="banner.name || 'banner'"
+              :alt="banner.name || 'Раздел каталога AGAIN'"
               class="banners__img banners__img--mobile"
               loading="lazy"
           />
@@ -31,7 +31,7 @@
         >
           <img
               :src="banner.desktop_url || banner.mobile_url || ''"
-              :alt="banner.name || 'banner'"
+              :alt="banner.name || 'Раздел каталога AGAIN'"
               class="banners__img banners__img--desktop"
               loading="lazy"
           />

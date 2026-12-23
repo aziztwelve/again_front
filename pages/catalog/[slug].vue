@@ -1,5 +1,5 @@
   <template>
-    <Breadcrumbs/>
+    <Breadcrumbs :parents="[{name: 'Каталог', to: '/catalog'}]" :title="product?.name"/>
     <div class="product" v-if="product">
       <div
           class="product__added"
@@ -38,20 +38,21 @@
               <div class="product__drops-list">
 
                 <svg width="35" height="53" viewBox="0 0 35 53" fill="none" xmlns="http://www.w3.org/2000/svg"
-                     v-for="() in product.absorbency_level">
+                     v-for="() in product.absorbency_level" aria-hidden="true">
                   <path
                       d="M17.5 2.44238C17.9642 3.22192 18.5965 4.2922 19.3438 5.5791C20.9647 8.37082 23.1253 12.1781 25.2842 16.2441C27.4447 20.3133 29.5956 24.6268 31.2041 28.4336C32.0084 30.3371 32.6709 32.0998 33.1309 33.6328C33.5953 35.181 33.8339 36.4317 33.834 37.333C33.834 45.0358 26.6503 51.5 17.5 51.5C8.3499 51.4998 1.16699 45.0357 1.16699 37.333C1.16705 36.4317 1.40466 35.181 1.86914 33.6328C2.3291 32.0997 2.99251 30.3372 3.79688 28.4336C5.40542 24.6268 7.55625 20.3133 9.7168 16.2441C11.8757 12.1782 14.0363 8.37079 15.6572 5.5791C16.4043 4.29242 17.0359 3.22186 17.5 2.44238Z"
                       stroke="#CB0B13" stroke-width="2" fill="#CB0B13"/>
                 </svg>
 
                 <svg width="35" height="53" viewBox="0 0 35 53" fill="none" xmlns="http://www.w3.org/2000/svg"
-                     v-for="() in (6 - product.absorbency_level)"
+                     v-for="() in (6 - product.absorbency_level)" aria-hidden="true"
                 >
                   <path
                       d="M17.5 2.44238C17.9642 3.22192 18.5965 4.2922 19.3438 5.5791C20.9647 8.37082 23.1253 12.1781 25.2842 16.2441C27.4447 20.3133 29.5956 24.6268 31.2041 28.4336C32.0084 30.3371 32.6709 32.0998 33.1309 33.6328C33.5953 35.181 33.8339 36.4317 33.834 37.333C33.834 45.0358 26.6503 51.5 17.5 51.5C8.3499 51.4998 1.16699 45.0357 1.16699 37.333C1.16705 36.4317 1.40466 35.181 1.86914 33.6328C2.3291 32.0997 2.99251 30.3372 3.79688 28.4336C5.40542 24.6268 7.55625 20.3133 9.7168 16.2441C11.8757 12.1782 14.0363 8.37079 15.6572 5.5791C16.4043 4.29242 17.0359 3.22186 17.5 2.44238Z"
                       stroke="#CB0B13" stroke-width="2"/>
                 </svg>
 
+                <span class="product__drops-text">{{ product.absorbency_level }} из 6</span>
               </div>
             </div>
 
@@ -277,6 +278,57 @@
     return product.value?.old_price;
   }
 
+  // Разметка и превью описывают вариант, который открыт по умолчанию.
+  const seoImages = (() => {
+    const photos = defaultVariant?.images?.length ? defaultVariant.images : (product.value?.images ?? []);
+    return photos.length ? photos : [product.value?.main_image].filter(Boolean);
+  })().map((photo: any) => getImage(photo.path));
+  const isPurchasable = product.value?.name === GIFT_CERTIFICATE
+      || (product.value?.has_variants
+          ? Boolean(defaultVariant && variantInStock(defaultVariant) && variantPriced(defaultVariant))
+          : Number(product.value?.stock_quantity ?? 0) > 0);
+  const seoPrice = Number(defaultVariant?.price || product.value?.price || 0);
+  const seoDescription = clipText(plainText(product.value?.description), 150);
+
+  useSeo(() => {
+    const item = product.value;
+    if (!item) return {title: SITE_NAME, path: route.path};
+
+    const path = `/catalog/${item.slug}`;
+    return {
+      path,
+      type: 'product',
+      title: item.seo_title || `${item.name} – купить в интернет-магазине AGAIN`,
+      description: item.seo_description || seoDescription || `${item.name}: цена, размеры, цвета и отзывы. Доставка по России.`,
+      image: seoImages[0],
+      schema: {
+        // Без цены разметка товара считается ошибочной.
+        product: seoPrice > 0 ? {
+          '@type': 'Product',
+          name: item.name,
+          image: seoImages,
+          description: clipText(plainText(item.description), 1000) || item.name,
+          ...(item.code ? {sku: item.code} : {}),
+          brand: {'@type': 'Brand', name: SITE_NAME},
+          offers: {
+            '@type': 'Offer',
+            url: `${SITE_URL}${path}`,
+            price: String(seoPrice),
+            priceCurrency: 'RUB',
+            availability: `https://schema.org/${isPurchasable ? 'InStock' : 'OutOfStock'}`,
+          },
+          ...(item.rating?.count ? {
+            aggregateRating: {
+              '@type': 'AggregateRating',
+              ratingValue: String(item.rating.value),
+              reviewCount: item.rating.count,
+              bestRating: '5',
+            },
+          } : {}),
+        } : null,
+      },
+    };
+  });
 
   </script>
 
@@ -348,6 +400,11 @@
             margin-right: 0;
           }
         }
+      }
+
+      &-text {
+        align-self: center;
+        color: #616161;
       }
     }
   }

@@ -59,6 +59,8 @@ onMounted( () => {
     NativeFancybox.destroy()
   }
 } )
+
+usePageSeo('/sertificates', 'Сертификаты', 'Сертификаты и декларации соответствия на менструальное бельё AGAIN.');
 </script>
 
 <style scoped lang="scss">

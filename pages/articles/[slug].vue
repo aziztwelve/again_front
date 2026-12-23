@@ -1,5 +1,5 @@
 <template>
-  <Breadcrumbs />
+  <Breadcrumbs :parents="[{name: 'Полезное', to: '/articles'}]" :title="post?.title"/>
   <div class="news-article">
     <div class="news-article__container container">
       <div class="news-article__block">
@@ -32,6 +32,30 @@ if (!post) {
     message: 'Статья не найдена'
   });
 }
+
+const path = `/articles/${post.slug}`;
+const texts = usePageTexts(path);
+const articleText = plainText(post.text.full);
+const published = parseRussianDate(post.date);
+
+useSeo(() => ({
+  path,
+  type: 'article',
+  title: texts.value?.seo_title || `${post.title} – ${SITE_NAME}`,
+  description: texts.value?.seo_description || clipText(articleText, 150),
+  image: post.banner,
+  schema: {
+    article: {
+      '@type': 'Article',
+      headline: post.title,
+      image: [/^https?:/.test(post.banner) ? post.banner : `${SITE_URL}${post.banner}`],
+      ...(published ? {datePublished: published} : {}),
+      author: {'@type': 'Organization', name: SITE_NAME, url: SITE_URL},
+      publisher: {'@id': `${SITE_URL}/#organization`},
+      mainEntityOfPage: `${SITE_URL}${path}`,
+    },
+  },
+}));
 </script>
 
 <style scoped lang="scss">

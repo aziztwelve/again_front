@@ -7,6 +7,9 @@ export interface Product {
     marketplace_links: object,
     code: string,
     description?: string,
+    seo_title?: string | null,
+    seo_description?: string | null,
+    rating?: { value: number, count: number },
     slug: string,
     type: string,
     default_unit_id?: number,
@@ -65,13 +68,19 @@ export interface Variation {
 
 export interface Image {
     id: number,
-    path: string
+    path: string,
+    alt?: string | null,
+    color?: string | null
 }
 
 export interface Catalog {
     data: Product[],
     meta: {
         last_page: number,
-        category?: Category,
+        category?: (Category & {
+            seo_title?: string | null,
+            seo_description?: string | null,
+            is_public?: boolean
+        }) | null,
     }
 }

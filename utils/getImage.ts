@@ -1,4 +1,4 @@
-export const getImage = ( path: string ) => {
+export const getImage = ( path: string, size: 'original' | 'lg' | 'md' | 'sm' = 'lg' ) => {
     const imageDefault = '/img/default.jpg';
     if ( ! path ) {
         return imageDefault;
@@ -11,5 +11,10 @@ export const getImage = ( path: string ) => {
     const cfg = useRuntimeConfig().public as { API_BASE_URL?: string; DEV_URI?: string };
     const imageBase = cfg.API_BASE_URL ? `${cfg.API_BASE_URL}/api` : (cfg.DEV_URI ?? '');
 
-    return imageBase + '/product/image/lg_' + path;
+    return imageBase + `/product/image/${size}_${path}`;
 }
+
+/** Размеры фото для srcset: браузер сам берёт подходящий под экран. */
+export const getImageSrcset = ( path?: string | null ): string | undefined => path
+    ? `${getImage( path, 'md' )} 256w, ${getImage( path, 'lg' )} 512w, ${getImage( path, 'original' )} 1024w`
+    : undefined;

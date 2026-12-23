@@ -64,6 +64,8 @@
 definePageMeta( {
   title: 'Уход',
 } )
+
+usePageSeo('/useandcare', 'Использование и уход за бельём', 'Как пользоваться менструальным бельём AGAIN, стирать и сушить его, чтобы оно служило дольше.');
 </script>
 
 <style scoped lang="scss">

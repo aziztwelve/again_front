@@ -13,15 +13,21 @@
              @touchcancel="resetTouchGesture">
           <picture class="catalog-item__media-pic">
             <img
-                :src="getImage( product.main_image?.path ? product.main_image?.path : '' )"
-                alt=""
+                :src="getImage(product.main_image?.path ?? '')"
+                :srcset="getImageSrcset(product.main_image?.path)"
+                :sizes="IMAGE_SIZES"
+                :alt="photoAlt(product.name, product.main_image)"
+                :loading="eager ? 'eager' : 'lazy'"
                 class="catalog-item__media-img catalog-item__media-main"
                 :class="{ '_hidden': currentImageIndex !== 0 }"
             >
-            <img v-for="(image, index) in displayedImages"
+            <!-- Остальные фото грузим, когда их начали листать -->
+            <img v-for="(image, index) in (isGalleryNeeded ? displayedImages : [])"
                  :key="image.id || index"
                  :src="getImage(image.path)"
-                 alt=""
+                 :srcset="getImageSrcset(image.path)"
+                 :sizes="IMAGE_SIZES"
+                 :alt="photoAlt(product.name, image, index + 1)"
                  class="catalog-item__media-img catalog-item__media-hover"
                  :class="{
                    '_active': currentImageIndex === index + 1,
@@ -94,11 +100,12 @@
         </div>
         <div class="catalog-item__drop" v-if="product.absorbency_level > 0">
           <svg width="35" height="53" viewBox="0 0 35 53" fill="none" xmlns="http://www.w3.org/2000/svg"
-               v-for="() in product.absorbency_level">
+               v-for="() in product.absorbency_level" aria-hidden="true">
             <path
                 d="M17.5 2.44238C17.9642 3.22192 18.5965 4.2922 19.3438 5.5791C20.9647 8.37082 23.1253 12.1781 25.2842 16.2441C27.4447 20.3133 29.5956 24.6268 31.2041 28.4336C32.0084 30.3371 32.6709 32.0998 33.1309 33.6328C33.5953 35.181 33.8339 36.4317 33.834 37.333C33.834 45.0358 26.6503 51.5 17.5 51.5C8.3499 51.4998 1.16699 45.0357 1.16699 37.333C1.16705 36.4317 1.40466 35.181 1.86914 33.6328C2.3291 32.0997 2.99251 30.3372 3.79688 28.4336C5.40542 24.6268 7.55625 20.3133 9.7168 16.2441C11.8757 12.1782 14.0363 8.37079 15.6572 5.5791C16.4043 4.29242 17.0359 3.22186 17.5 2.44238Z"
                 stroke="#CB0B13" stroke-width="2" fill="#CB0B13"/>
           </svg>
+          <span class="catalog-item__drop-text">{{ product.absorbency_level }} из 6</span>
         </div>
 
         <div class="catalog-item__colors colors" v-if="displayedColors.length > 0">
@@ -176,7 +183,12 @@ import {CatalogRestockNotify} from "#components";
 const props = defineProps<{
   product: Product,
   isComingSoon?: boolean,
+  /** Карточка на первом экране: фото грузим сразу. */
+  eager?: boolean,
 }>();
+
+// 4 карточки в ряд на компьютере, 2 на телефоне.
+const IMAGE_SIZES = '(max-width: 991px) 50vw, 25vw';
 
 
 function checkLinkMarketplace(links: Record<string, any>): boolean {
@@ -194,6 +206,7 @@ const asideMenuStore = useAsideMenuStore();
 
 // Image display logic
 const currentImageIndex = ref(0);
+const isGalleryNeeded = ref(false);
 const isHovering = ref(false);
 const mouseX = ref(0);
 const containerWidth = ref(0);
@@ -285,6 +298,7 @@ const isPrintColor = (code: string) => {
 const handleMouseEnter = (event: MouseEvent) => {
   if (isMobile.value || displayedImages.value.length === 0) return;
 
+  isGalleryNeeded.value = true;
   isHovering.value = true;
   const target = event.currentTarget as HTMLElement;
   containerWidth.value = target.offsetWidth;
@@ -331,6 +345,7 @@ const handleTouchStart = (e: TouchEvent) => {
   const touch = e.touches[0];
   if (!touch) return;
 
+  isGalleryNeeded.value = true;
   touchStartX.value = touch.clientX;
   touchStartY.value = touch.clientY;
   touchDirection.value = 'none';
@@ -856,6 +871,12 @@ onMounted(() => {
       min-width: 9rem;
       text-align: center;
     }
+  }
+
+  &__drop-text {
+    font-size: 1.2rem;
+    color: #616161;
+    white-space: nowrap;
   }
 
   &__drop {

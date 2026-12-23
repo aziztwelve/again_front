@@ -52,7 +52,7 @@
         </div>
         <div class="technology__content-media">
           <picture class="technology__content-media__pic">
-            <img src="/img/technology.again/content.png" class="technology__content-media__img" alt="">
+            <img src="/img/technology.again/content.png" class="technology__content-media__img" alt="Технология белья AGAIN: слои впитывающей вставки" loading="lazy">
           </picture>
         </div>
       </div>
@@ -73,6 +73,7 @@ const {data: products} = await useApi<{
   query: {
     per_page: 4,
     in_stock: 1,
+    compact: 1,
     category_slug: 'tovary-na-glavnoi-4',
   }
 })

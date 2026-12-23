@@ -2,7 +2,7 @@
   <div class="recommend-item">
     <div class="recommend-item__media">
       <picture class="recommend-item__media-pic">
-        <img :src="image" class="recommend-item__media-img" :alt="name">
+        <img :src="image" class="recommend-item__media-img" :alt="post ? `${name}, ${post}` : name" loading="lazy">
       </picture>
     </div>
     <div class="recommend-item__content">

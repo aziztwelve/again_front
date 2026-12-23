@@ -2,7 +2,7 @@
   <Breadcrumbs />
 
   <div class="faq-page page-padding">
-    <HomeFaq />
+    <HomeFaq heading="h1" />
   </div>
 </template>
 
@@ -10,6 +10,8 @@
 definePageMeta( {
   title: 'FAQ',
 } )
+
+usePageSeo('/faq', 'Вопросы и ответы', 'Ответы на частые вопросы о менструальном белье AGAIN: как работает, как выбрать размер и впитываемость, как стирать.');
 </script>
 
 <style scoped lang="scss">

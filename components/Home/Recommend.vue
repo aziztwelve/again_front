@@ -2,7 +2,7 @@
   <section class="recommend">
     <div class="recommend__container container">
       <div class="recommend-block__header block__header">
-        <div class="block__header-title">Врачи рекомендуют</div>
+        <h2 class="block__header-title">Врачи рекомендуют</h2>
       </div>
 
       <ClientOnly>

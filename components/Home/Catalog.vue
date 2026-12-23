@@ -23,6 +23,7 @@ const {data: homeProductsEight} = await useApi<{
     per_page: 8,
     page: 1,
     in_stock: 1,
+    compact: 1,
     category_slug: 'tovary-na-glavnoi-8',
   }
 })

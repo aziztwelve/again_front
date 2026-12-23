@@ -1,7 +1,7 @@
 <template>
   <div class="hero-slide">
     <div class="hero-slide__subtitle" v-if="subtitle" v-html="subtitle"></div>
-    <h1 class="hero-slide__title" v-if="title" v-html="title"></h1>
+    <div class="hero-slide__title" v-if="title" v-html="title"></div>
     <p class="hero-slide__text" v-if="text" v-html="text"></p>
     <NuxtLink to="/catalog" class="hero-slide__btn btn">КУПИТЬ</NuxtLink>
     <div class="hero-slide__media" v-if="desktopImage?.original || mobileImage?.original">
@@ -29,7 +29,7 @@
         <img
             :src="desktopImage?.original || mobileImage?.original"
             class="hero-slide__media-img"
-            :alt="title"
+            :alt="plainText(title)"
         >
       </picture>
     </div>
@@ -84,6 +84,9 @@ defineProps<{
 }
 
 .hero-slide__title {
+  font-family: var(--ff-heading);
+  font-size: var(--fz-h1);
+  line-height: var(--fz-h1);
   max-width: 75%;
   margin: 0 auto 1rem;
   font-weight: 400;

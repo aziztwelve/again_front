@@ -1,10 +1,11 @@
 <template>
   <div class="catalog__grid">
     <CatalogCard
-        v-for="item in list"
+        v-for="(item, index) in list"
         :key="item.id"
         :product="item"
         :is-coming-soon="isComingSoon"
+        :eager="index < eagerCount"
     />
   </div>
 </template>
@@ -15,8 +16,11 @@ import type {Product} from "~/types/catalog";
 withDefaults(defineProps<{
   list: Product[]
   isComingSoon?: boolean
+  /** Сколько первых карточек видно сразу. */
+  eagerCount?: number
 }>(), {
   isComingSoon: false,
+  eagerCount: 0,
 });
 </script>
 

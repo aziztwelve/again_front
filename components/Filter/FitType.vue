@@ -48,6 +48,7 @@ const selectedType = ref<string | null>(null)
 
 const fitTypes = [
   { value: 'low', label: 'Низкая посадка' },
+  { value: 'medium', label: 'Средняя посадка' },
   { value: 'tall', label: 'Высокая посадка' },
 ]
 

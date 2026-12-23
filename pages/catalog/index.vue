@@ -1,5 +1,5 @@
 <template>
-  <Breadcrumbs/>
+  <Breadcrumbs :parents="crumbParents" :title="category?.name"/>
   <div class="catalog-page page-padding">
     <div class="container catalog-page__container">
       <CatalogFilters
@@ -10,9 +10,7 @@
 
       <div class="catalog-page__body">
 
-        <h1 class="catalog-page__title" v-if="nProducts.meta.category?.name">
-          {{ nProducts.meta.category?.name }}
-        </h1>
+        <h1 class="catalog-page__title">{{ category?.name || 'Каталог менструального белья AGAIN' }}</h1>
 
         <p
             v-if="nProducts.meta.category?.description"
@@ -27,6 +25,7 @@
           <CatalogGrid
               class="catalog-page__grid"
               :list="nProducts?.data"
+              :eager-count="4"
               :is-coming-soon="route.query.category === 'skoro-v-prodaze'"
           />
 
@@ -69,7 +68,9 @@ const {data: products, refresh} = await useAsyncData(
     async () => {
       // формируем query параметры
       const query = {
-        per_page: 12,
+        // Все товары сразу: робот не нажимает «Показать ещё». Фото ниже экрана грузятся при прокрутке.
+        per_page: 100,
+        compact: 1,
         page: page.value,
 
         category_id: route.query.category_id || "",
@@ -118,6 +119,45 @@ watch(products, (newProducts) => {
     }
   }
 }, {immediate: true})
+
+const category = computed(() => nProducts.value.meta?.category ?? null)
+const crumbParents = computed(() => category.value ? [{name: 'Каталог', to: '/catalog'}] : [])
+
+// null приходит только в успешном ответе: при сбое API код 404 не отдаём.
+const isUnknownCategory = (catalog?: Catalog | null) =>
+    Boolean(route.query.category || route.query.category_id) && catalog?.meta?.category === null
+
+const notFound = () => createError({
+  statusCode: 404, statusMessage: 'Категория не найдена', message: 'Категория не найдена', fatal: true,
+})
+
+if (isUnknownCategory(products.value)) {
+  throw notFound()
+}
+watch(products, (catalog) => {
+  if (isUnknownCategory(catalog)) showError(notFound())
+})
+
+const catalogTexts = usePageTexts('/catalog')
+
+useSeo(() => {
+  if (category.value) {
+    const slug = String(category.value.slug || route.query.category || '')
+    return {
+      path: slug ? `/catalog?category=${encodeURIComponent(slug)}` : '/catalog',
+      title: category.value.seo_title || `${category.value.name} – купить в интернет-магазине AGAIN`,
+      description: category.value.seo_description
+          || `${category.value.name}: менструальное бельё и уход AGAIN. Цены, размеры и отзывы, доставка по России.`,
+      // Пустые и служебные разделы в поиск не отдаём.
+      noindex: category.value.is_public === false || nProducts.value.data.length === 0,
+    }
+  }
+  return {
+    path: '/catalog',
+    title: catalogTexts.value?.seo_title || `Каталог менструального белья ${SITE_NAME}`,
+    description: catalogTexts.value?.seo_description || 'Все модели менструальных трусов AGAIN, наборы, гель и мыло.',
+  }
+})
 
 
 // Следим за изменением query параметров (категория, фильтры)

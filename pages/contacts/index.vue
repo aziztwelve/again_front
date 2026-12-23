@@ -70,6 +70,8 @@
 definePageMeta( {
   title: 'Контакты',
 } )
+
+usePageSeo('/contacts', 'Контакты', 'Как связаться с интернет-магазином менструального белья AGAIN: форма обратной связи, мессенджеры и соцсети.');
 </script>
 
 <style scoped lang="scss">

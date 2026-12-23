@@ -29,6 +29,8 @@ const props = defineProps({
   error: Object, // The error object passed by Nuxt
 });
 
+useHead({title: `Страница не найдена – ${SITE_NAME}`});
+
 const handleClearError = async () => {
   await clearError({ redirect: '/' }); // Redirect to home after clearing error
 };

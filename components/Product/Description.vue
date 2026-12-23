@@ -4,7 +4,7 @@
     <div
       class="product__description-text"
       :class="{'product__description-text--plain': !containsHtml}"
-      v-html="text"
+      v-html="html"
     ></div>
   </div>
 </template>
@@ -19,6 +19,7 @@ const props = defineProps<{
 // Переносы нужны для старых обычных текстовых описаний. Для HTML они уже
 // задаются тегами; pre-line превращает технические переводы строк редактора
 // в большие пустые отступы.
+const html = computed(() => descriptionHeadings(props.text))
 const containsHtml = computed(() => /<\/?[a-z][^>]*>/i.test(props.text))
 </script>
 

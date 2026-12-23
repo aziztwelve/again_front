@@ -19,8 +19,11 @@
                 <picture class="product-gallery__main-pic">
                   <img
                       :src="getImage(image.path)"
+                      :srcset="getImageSrcset(image.path)"
+                      :sizes="MAIN_SIZES"
                       class="product-gallery__main-img"
-                      :alt="product.name"
+                      :alt="photoAlt(product.name, image, index, selectedColorName)"
+                      :loading="index === 0 ? 'eager' : 'lazy'"
                   />
                 </picture>
               </a>
@@ -43,9 +46,9 @@
                       type="button"
                   >
                     <img
-                        :src="getImage(image.path)"
+                        :src="getImage(image.path, 'md')"
                         class="product-gallery__thumbs-img"
-                        :alt="product.name"
+                        :alt="photoAlt(product.name, image, index, selectedColorName)"
                     />
                   </button>
                 </swiper-slide>
@@ -55,6 +58,31 @@
         </div>
       </transition>
     </div>
+
+    <!-- До запуска скриптов и для поисковых роботов: первое фото каждого цвета -->
+    <template #fallback>
+      <div class="product-gallery" v-if="images.length > 0">
+        <picture class="product-gallery__main-pic">
+          <img
+              :src="getImage(images[0].path)"
+              :srcset="getImageSrcset(images[0].path)"
+              :sizes="MAIN_SIZES"
+              class="product-gallery__main-img"
+              :alt="photoAlt(product.name, images[0], 0, selectedColorName)"
+              fetchpriority="high"
+          >
+        </picture>
+        <div hidden>
+          <img
+              v-for="photo in otherColorPhotos"
+              :key="photo.image.path"
+              :src="getImage(photo.image.path)"
+              :alt="photoAlt(product.name, photo.image, 0, photo.color)"
+              loading="lazy"
+          >
+        </div>
+      </div>
+    </template>
   </ClientOnly>
 </template>
 
@@ -94,6 +122,21 @@ const images = computed(() => {
   }
   return [];
 });
+
+const MAIN_SIZES = '(max-width: 991px) 100vw, 50vw';
+
+const colorName = (id?: number | null) =>
+    props.product?.colors?.find(color => Number(color.id) === Number(id))?.name ?? null;
+
+const selectedColorName = computed(() => colorName(props.selectedSize?.color_id));
+
+const otherColorPhotos = computed(() => (props.product?.colors ?? [])
+    .filter(color => Number(color.id) !== Number(props.selectedSize?.color_id))
+    .flatMap((color) => {
+      const variant = props.product.available_variants
+          ?.find(item => Number(item.color_id) === Number(color.id) && item.images?.length);
+      return variant?.images?.[0] ? [{image: variant.images[0], color: color.name}] : [];
+    }));
 
 const galleryKey = computed(() => {
   return 'g-' + images.value.map((i: any) => i?.id ?? i?.path ?? '').join('-');

@@ -114,8 +114,13 @@ const props = defineProps<{
 const modal = useModal();
 const emit = defineEmits(['getColor', 'getSize']);
 
-const selectedSize = ref<AvailableVariation | null>(null);
-const selectedColor = ref<Color | null>(null);
+// Выбор по умолчанию нужен уже на сервере: иначе в исходном коде размеры всех цветов, а в браузере – одного.
+const selectedSize = ref<AvailableVariation | null>(
+    props.variations?.length ? pickDefaultVariant(props.variations, props.colors ?? []) : null
+);
+const selectedColor = ref<Color | null>(
+    props.colors?.find(color => Number(color.id) === Number(selectedSize.value?.color_id)) ?? props.colors?.[0] ?? null
+);
 
 const sizes = computed(() => {
   if (!props.variations || !props.variations.length) return [];
@@ -153,22 +158,10 @@ const isPrintColor = (code: string) => {
 };
 
 onMounted(() => {
-  const variations = props.variations ?? [];
-  const colors = props.colors ?? [];
-
-  if (variations.length) {
-    selectedSize.value = pickDefaultVariant(variations, colors);
-
-    const matchedColor = colors.find(c => c.id === selectedSize.value?.color_id) ?? colors[0] ?? null;
-    selectedColor.value = matchedColor ?? null;
-
+  if (props.variations?.length) {
     emit('getColor', selectedColor.value);
     emit('getSize', selectedSize.value);
-    return;
-  }
-
-  if (colors.length) {
-    selectedColor.value = colors[0];
+  } else if (selectedColor.value) {
     emit('getColor', selectedColor.value);
   }
 });

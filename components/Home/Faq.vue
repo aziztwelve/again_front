@@ -2,7 +2,7 @@
   <section class="faq">
     <div class="faq__container container">
       <div class="faq-block__header block__header _center">
-        <div class="block__header-title">Отвечаем<br> на ваши вопросы</div>
+        <component :is="heading" class="block__header-title">Отвечаем<br> на ваши вопросы</component>
       </div>
       <div class="faq__row">
         <FaqCard
@@ -39,7 +39,10 @@
 </template>
 
 <script setup lang="ts">
-
+withDefaults(defineProps<{
+  /** На странице FAQ это главный заголовок, на главной – заголовок блока. */
+  heading?: 'h1' | 'h2';
+}>(), {heading: 'h2'});
 </script>
 
 <style scoped lang="scss">

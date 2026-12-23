@@ -2,7 +2,7 @@
   <section class="reviews">
     <div class="reviews__container container">
       <div class="product-reviews__header">
-        <div class="product-reviews__title block__title fz-h2">Отзывы</div>
+        <h2 class="product-reviews__title block__title fz-h2">Отзывы</h2>
         <div class="product-reviews__header-right">
           <div class="swiper__nav">
             <button class="swiper__arrow _border swiper__arrow--prev product-reviews__prev">

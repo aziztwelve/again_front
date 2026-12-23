@@ -32,6 +32,8 @@
 definePageMeta({
   title: 'Согласие на получение рекламных и информационных рассылок'
 })
+
+usePageSeo('/marketing-consent', 'Согласие на рассылки', 'Согласие на получение рекламных и информационных рассылок AGAIN.');
 </script>
 
 <style scoped lang="scss">
