@@ -15,7 +15,7 @@ export default defineNuxtConfig({
             link: [
                 {rel: 'icon', href: '/favicon.ico', sizes: '48x48'},
                 {rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml'},
-                {rel: 'apple-touch-icon', href: '/apple-touch-icon.png', sizes: '180x180'},
+                {rel: 'apple-touch-icon', href: '/icons/apple-touch-icon.png', sizes: '180x180'},
                 {rel: 'manifest', href: '/site.webmanifest'},
             ],
             meta: [
