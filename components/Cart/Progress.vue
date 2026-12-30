@@ -7,12 +7,13 @@
   -->
   <div v-if="progress" class="cart__progress cart-progress">
     <div class="cart-progress__title">
-      <span class="cart-progress__text">До бесплатной доставки осталось</span>
+      <span class="cart-progress__text">{{ title }}</span>
       <strong class="cart-progress__price"><span>{{ formattedRemaining }}</span> ₽</strong>
     </div>
     <div class="cart-progress__line">
       <div :style="{ '--width': widthPercent }"></div>
     </div>
+    <div v-if="reachedText" class="cart-progress__reached">{{ reachedText }}</div>
     <!-- Правила бесплатной доставки есть только у этих служб; на Почту России они не действуют. -->
     <div class="cart-progress__note">Бесплатная доставка действует только для СДЭК и Яндекс.Доставки</div>
   </div>
@@ -20,11 +21,16 @@
 
 <script setup lang="ts">
 import { useCartStore } from '~/stores/cart';
+import { freeShippingReachedText, freeShippingTitle } from '~/utils/freeShippingLabel';
 
 const cartStore = useCartStore();
 const freeShipping = useFreeShippingStore();
 
 const progress = computed(() => freeShipping.progress);
+
+// Пороги у пункта выдачи и курьера разные – пишем, до чего именно считаем и что уже бесплатно.
+const title = computed(() => freeShippingTitle(freeShipping.progress, freeShipping.progresses));
+const reachedText = computed(() => freeShippingReachedText(freeShipping.reached));
 
 const formattedRemaining = computed(() =>
     new Intl.NumberFormat('ru-RU').format(Math.ceil(progress.value?.remaining ?? 0)),
@@ -83,6 +89,13 @@ watch(() => [cartStore.cart.length, cartStore.total], refresh);
   @media (max-width: $mobile) {
     font-size: 1.3rem;
   }
+}
+
+.cart-progress__reached {
+  margin-top: .8rem;
+  font-size: 1.2rem;
+  line-height: normal;
+  color: #2e7d32;
 }
 
 .cart-progress__note {

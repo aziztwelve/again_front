@@ -45,6 +45,11 @@ export interface FreeShippingProgress {
     remaining: number;
 }
 
+export interface FreeShippingReached {
+    service: 'cdek' | 'yandex' | null;
+    delivery_type: 'pickup' | 'courier' | 'postamat';
+}
+
 interface EvaluateParams {
     items: Array<{ product_id: number; product_variant_id?: number | null; quantity: number }>;
     candidates?: FreeShippingCandidateInput[];
@@ -61,6 +66,8 @@ export const useFreeShippingStore = defineStore('freeShipping', () => {
     const results = ref<Record<string, FreeShippingCandidateResult>>({});
     const progress = ref<FreeShippingProgress | null>(null);
     const progresses = ref<FreeShippingProgress[]>([]);
+    /** Виды доставки, которые при этой сумме уже бесплатны. */
+    const reached = ref<FreeShippingReached[]>([]);
     const qualifyingAmount = ref(0);
     const loading = ref(false);
 
@@ -92,6 +99,7 @@ export const useFreeShippingStore = defineStore('freeShipping', () => {
         results.value = {};
         progress.value = null;
         progresses.value = [];
+        reached.value = [];
         qualifyingAmount.value = 0;
         setSelected(null, null);
     };
@@ -114,6 +122,7 @@ export const useFreeShippingStore = defineStore('freeShipping', () => {
                 candidates: FreeShippingCandidateResult[];
                 progress: FreeShippingProgress | null;
                 progresses: FreeShippingProgress[];
+                reached?: FreeShippingReached[];
             }>('/public/delivery/free-shipping/evaluate', {
                 method: 'POST',
                 body: {
@@ -141,6 +150,7 @@ export const useFreeShippingStore = defineStore('freeShipping', () => {
             results.value = next;
             progress.value = response.progress ?? null;
             progresses.value = response.progresses ?? [];
+            reached.value = response.reached ?? [];
             qualifyingAmount.value = response.qualifying_amount ?? 0;
         } catch (e) {
             // Оценка — не критичный запрос: при ошибке просто не показываем
@@ -148,6 +158,7 @@ export const useFreeShippingStore = defineStore('freeShipping', () => {
             results.value = {};
             progress.value = null;
             progresses.value = [];
+            reached.value = [];
         } finally {
             loading.value = false;
         }
@@ -157,6 +168,7 @@ export const useFreeShippingStore = defineStore('freeShipping', () => {
         results,
         progress,
         progresses,
+        reached,
         qualifyingAmount,
         loading,
         selectedKey,
