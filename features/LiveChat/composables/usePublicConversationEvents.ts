@@ -1,64 +1,50 @@
 import {useLiveChatStore} from "~/features/LiveChat/stores/useLiveChatStore";
 
 /**
- * Composable для подписки на события conversation для публичного клиента
- * Использует conversation_id вместо external_id
+ * Подписка посетителя на ответы оператора в его чате.
+ * Имя канала выдаёт сервер вместе с чатом: по номеру чата подписаться нельзя.
  */
-export function usePublicConversationEvents(conversationId: number | null) {
-    const {$echo} = useNuxtApp()
+export function usePublicConversationEvents() {
+    const {$echo} = useNuxtApp() as any
     const store = useLiveChatStore()
+    let current: string | null = null
 
-    const countNewEvents = ref(0)
-
-    if (!conversationId || !$echo) return
-
-    /**
-     * Слушаем новые сообщения от оператора
-     */
-    const subscribeToEvents = () => {
+    const leave = () => {
+        if (!current) return
         try {
-            // Подписываемся на канал по conversation_id
-            $echo.channel(`public.conversation.${conversationId}`)
-                .listen('.MessageCreated', (event: any) => {
-                    console.log('New message event received:', event)
+            $echo.leaveChannel(current)
+        } catch (error) {
+            console.error('Error unsubscribing from conversation events:', error)
+        }
+        current = null
+    }
 
-                    // Если сообщение входящее (от оператора) - добавляем в store
-                    if (event.direction === 'outgoing') {
-                        const newMessage = {
-                            id: event.id,
-                            conversation_id: event.conversation_id,
-                            content: event.content,
-                            direction: event.direction,
-                            status: event.status,
-                            created_at: event.created_at,
-                            attachments: event.attachments || [],
-                        }
+    /** Слушать этот канал вместо прежнего. */
+    const listen = (channelName: string | null) => {
+        leave()
+        if (!channelName || !$echo) return
 
-                        store.incrementUnreadCount()
-                        store.addMessage(newMessage)
-                    }
+        try {
+            $echo.channel(channelName).listen('.MessageCreated', (event: any) => {
+                // Ответ оператора — добавляем в окно чата
+                if (event.direction !== 'outgoing') return
+
+                store.incrementUnreadCount()
+                store.addMessage({
+                    id: event.id,
+                    conversation_id: event.conversation_id,
+                    content: event.content,
+                    direction: event.direction,
+                    status: event.status,
+                    created_at: event.created_at,
+                    attachments: event.attachments || [],
                 })
-
-            console.log($echo.channel(`public.conversation.${conversationId}`))
+            })
+            current = channelName
         } catch (error) {
             console.error('Error subscribing to conversation events:', error)
         }
     }
 
-    /**
-     * Отписываемся от канала
-     */
-    const unsubscribeFromEvents = () => {
-        try {
-            $echo.leaveChannel(`public.conversation.${conversationId}`)
-            console.log(`Unsubscribed from public.conversation.${conversationId}`)
-        } catch (error) {
-            console.error('Error unsubscribing from conversation events:', error)
-        }
-    }
-
-    return {
-        subscribeToEvents,
-        unsubscribeFromEvents,
-    }
+    return {listen, leave}
 }

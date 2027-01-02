@@ -68,25 +68,15 @@ export interface Client {
 export interface Conversation {
     // Основное
     id: number
-    client_id: number
     source: 'vk' | 'telegram' | 'whatsapp' | 'web_chat'
 
     // Статус
     status: 'active' | 'archived' | 'closed'
-    unread_count: number
 
-    // Назначение
-    assigned_to?: number | null
+    // Имя канала живых сообщений (выдаёт сервер, угадать нельзя)
+    channel?: string
 
-    // Временные метки
-    last_message_at: string | null
-    created_at: string
-    updated_at: string
-
-    // Relations
-    client: Client
     messages: Message[]
-    assigned_user?: User
 }
 
 // WebSocket Events

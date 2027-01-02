@@ -56,7 +56,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useLiveChatStore } from '~/features/LiveChat/stores/useLiveChatStore'
 import ChatHeader from './ChatHeader.vue'
 import ChatMessages from './ChatMessages.vue'
@@ -76,27 +76,25 @@ const inputError = computed(() => store.inputError)
 const conversation = computed(() => store.conversation)
 const messages = computed(() => store.messages)
 
-// Нормализуем id клиента: '' → null, иначе number.
-// Поведение Number('') === 0 ломало привязку: 0 трактовался как «нет клиента»
-// и client_id не уходил в API.
-const normalizeClientId = (rawId: unknown): number | null => {
-  if (rawId === null || rawId === undefined || rawId === '') return null
-  const n = Number(rawId)
-  return Number.isFinite(n) && n > 0 ? n : null
-}
-
-// Загружает/перепривязывает диалог с актуальным client_id.
-// Бэкенд (PublicConversationController::getOrCreateForClient) найдёт существующий
-// диалог по external_id и проставит client_id, если у того его ещё не было.
+// Загружает диалог этого браузера. Сервер (PublicConversationController::getOrCreateForClient)
+// найдёт его по externalId и, если посетитель вошёл, сам привяжет к клиенту.
 // При logout-е auth-стор удаляет externalId из localStorage — getExternalIdClient
 // сгенерирует новый, и виджет получит чистый диалог (чтобы переписка не «текла»
 // между разными аккаунтами на одном браузере).
 const linkConversationToCurrentUser = async () => {
-  const externalId = await getExternalIdClient()
-  const userId = normalizeClientId(authUser.user?.id)
-  store.setClientInfo(userId, externalId)
+  store.setExternalId(await getExternalIdClient())
   await store.fetchOrCreateConversation()
 }
+
+// Подписка на ответы оператора. После выхода или входа диалог может смениться —
+// тогда переходим на его канал и перестаём слушать прежний.
+const {listen, leave} = usePublicConversationEvents()
+watch(
+    // Пока сервер старой версии не присылает имя канала, слушаем прежний.
+    () => conversation.value ? conversation.value.channel ?? `public.conversation.${conversation.value.id}` : null,
+    (channel) => listen(channel),
+)
+onBeforeUnmount(leave)
 
 // Инициализация при монтировании
 onMounted(async () => {
@@ -105,11 +103,6 @@ onMounted(async () => {
   // Отмечаем как прочитанный при открытии
   if (conversation.value) {
     store.setUnreadCountFronLS()
-  }
-
-  if (conversation.value?.id) {
-    const events = usePublicConversationEvents(conversation.value.id)
-    events?.subscribeToEvents()
   }
 })
 

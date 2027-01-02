@@ -22,7 +22,6 @@ export const useLiveChatStore = defineStore('liveChat', () => {
     const isSending = ref<boolean>(false)
     const inputError = ref<string | null>(null)
 
-    const clientId = ref<number | null>(null)
     const externalId = ref<string | null>(null)
 
     // Getters
@@ -87,8 +86,7 @@ export const useLiveChatStore = defineStore('liveChat', () => {
     }
 
     // Actions: Client
-    const setClientInfo = (id: number | null, exId: string | null) => {
-        clientId.value = id
+    const setExternalId = (exId: string) => {
         externalId.value = exId
     }
 
@@ -111,11 +109,7 @@ export const useLiveChatStore = defineStore('liveChat', () => {
             setLoading(true)
             setInputError(null)
 
-            const { data, error } = await useGetOrCreateConversation(
-                externalId.value!,
-                clientId.value,
-                'web_chat'
-            )
+            const { data, error } = await useGetOrCreateConversation(externalId.value!)
 
             if (error.value) {
                 throw new Error(error.value.message || 'Ошибка загрузки диалога')
@@ -169,6 +163,7 @@ export const useLiveChatStore = defineStore('liveChat', () => {
             // Отправляем на сервер (с файлами)
             const { data, error } = await useSendMessage(
                 conversation.value.id,
+                externalId.value!,
                 content || 'Файлы',
                 files
             )
@@ -216,7 +211,8 @@ export const useLiveChatStore = defineStore('liveChat', () => {
 
         try {
             const { error } = await useMarkConversationAsRead(
-                conversation.value.id
+                conversation.value.id,
+                externalId.value!
             )
 
             if (error.value) {
@@ -257,7 +253,6 @@ export const useLiveChatStore = defineStore('liveChat', () => {
         inputMessage,
         isSending,
         inputError,
-        clientId,
         externalId,
 
         unreadCount,
@@ -289,7 +284,7 @@ export const useLiveChatStore = defineStore('liveChat', () => {
         setLoading,
 
         // Actions: Client
-        setClientInfo,
+        setExternalId,
 
         // Actions: API
         fetchOrCreateConversation,

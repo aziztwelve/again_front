@@ -11,5 +11,6 @@ export async function getExternalIdClient(): Promise<string> {
 }
 
 function generateExternalId(): string {
-    return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15)
+    // Код служит ключом к переписке, поэтому берём криптографический генератор.
+    return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
 }

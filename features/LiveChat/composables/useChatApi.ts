@@ -1,19 +1,15 @@
 import type {Conversation, Message, PendingFile} from '~/features/LiveChat/types'
 import useApi from '~/composables/useApi'
 
-export async function useGetOrCreateConversation(
-    externalId: string | number,
-    clientId?: number | null,
-    source: 'web_chat' | 'telegram' | 'vk' | 'whatsapp' = 'web_chat'
-) {
+/**
+ * externalId — ключ чата: случайный код, который знает только этот браузер.
+ * Клиента сервер определяет сам по входу (Bearer-токен).
+ */
+export async function useGetOrCreateConversation(externalId: string) {
     const params = new URLSearchParams()
 
-    if (clientId) {
-        params.append('client_id', String(clientId))
-    }
-
-    params.append('source', source)
-    params.append('external_id', String(externalId))
+    params.append('source', 'web_chat')
+    params.append('external_id', externalId)
 
     const queryString = params.toString()
     const url = `/public/conversations/client${queryString ? '?' + queryString : ''}`
@@ -29,6 +25,7 @@ export async function useGetOrCreateConversation(
 // ← ОБНОВИЛИ: Добавили поддержку файлов
 export async function useSendMessage(
     conversationId: number | string,
+    externalId: string,
     content: string,
     files?: PendingFile[]
 ) {
@@ -40,6 +37,7 @@ export async function useSendMessage(
 
         // Добавляем текст сообщения
         formData.append('content', content)
+        formData.append('external_id', externalId)
 
         // Добавляем файлы
         files.forEach((pendingFile, index) => {
@@ -62,6 +60,7 @@ export async function useSendMessage(
         method: 'POST',
         body: JSON.stringify({
             content: content,
+            external_id: externalId,
         }),
         headers: {
             'Content-Type': 'application/json',
@@ -70,12 +69,14 @@ export async function useSendMessage(
 }
 
 export async function useMarkConversationAsRead(
-    conversationId: number | string
+    conversationId: number | string,
+    externalId: string
 ) {
     const url = `/public/conversations/${conversationId}/read`
 
     return useApi<{ success: boolean }>(url, {
         method: 'POST',
+        body: JSON.stringify({external_id: externalId}),
     })
 }
 
