@@ -1,3 +1,4 @@
+import type { DeliveryTerm } from '~/utils/deliveryTerm';
 // Типы, используемые для оформления заказа и публичного просмотра.
 // `Order` из ~/types/orders.ts описывает отдельный ресурс истории заказов.
 
@@ -72,6 +73,8 @@ export interface PublicOrder {
     delivery_address: string | null;
     recipient: PublicOrderRecipient;
     items: PublicOrderItem[];
+    /** Срок, выбранный в чекауте. */
+    delivery_term?: DeliveryTerm | null;
     tracking_number: string | null;
     delivery_tracking?: {
         status: string | null;

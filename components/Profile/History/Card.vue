@@ -49,6 +49,8 @@
         <dl class="history-order__delivery">
           <div><dt>Куда</dt><dd>{{ order.delivery_address || 'Адрес не указан' }}</dd></div>
           <div><dt>Доставка</dt><dd>{{ [order.delivery_method, order.delivery_target].filter(Boolean).join(' · ') || 'Способ не указан' }}</dd></div>
+          <!-- Время интервала зависит от часового пояса покупателя, поэтому считаем его в браузере -->
+          <div v-if="order.delivery_term?.days || order.delivery_term?.interval"><dt>Срок</dt><dd><ClientOnly>{{ formatDeliveryTerm(order.delivery_term) }}</ClientOnly></dd></div>
           <div><dt>Трек-код</dt><dd>
             <a v-if="trackingUrl && order.tracking_number" :href="trackingUrl" target="_blank" rel="noopener noreferrer" class="history-order__link">{{ order.tracking_number }}<span class="history-order__tracking-label">Отследить доставку</span></a>
             <span v-else>{{ order.tracking_number || 'Пока не присвоен' }}</span>
@@ -76,6 +78,7 @@
 <script setup lang="ts">
 import type { Order } from '~/types/orders';
 import type { Product } from '~/types/catalog';
+import { formatDeliveryTerm } from '~/utils/deliveryTerm';
 import { mergeHistoryItem, type HistoryCartItem } from '~/utils/orderHistory';
 
 const props = defineProps<{ order: Order }>();

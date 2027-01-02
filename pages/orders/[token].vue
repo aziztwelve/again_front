@@ -109,6 +109,11 @@
               <div class="order-view__value">{{ deliveryMethodLine }}</div>
             </div>
 
+            <div v-if="order.delivery_term?.days || order.delivery_term?.interval" class="order-view__row">
+              <div class="order-view__label">Срок доставки</div>
+              <div class="order-view__value"><ClientOnly>{{ formatDeliveryTerm(order.delivery_term) }}</ClientOnly></div>
+            </div>
+
             <div v-if="order.delivery_address" class="order-view__row">
               <div class="order-view__label">Адрес доставки</div>
               <div class="order-view__value">
@@ -212,6 +217,7 @@
 
 <script setup lang="ts">
 import type { PublicOrder, PublicOrderResponse, PublicOrderStatusInfo } from '~/types/order';
+import { formatDeliveryTerm } from '~/utils/deliveryTerm';
 import { getPaymentMethodLabel } from '~/constants/payment';
 import { getExternalIdClient } from '~/features/LiveChat/composables/useChatFunctions';
 import { useGetMessengerLinks } from '~/features/LiveChat/composables/useChatApi';

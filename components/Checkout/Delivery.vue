@@ -286,6 +286,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatDeliveryDate, formatDeliveryInterval } from '~/utils/deliveryTerm';
 import { until } from '@vueuse/core';
 import { availableCheckoutDeliveryMethods } from '~/utils/checkoutDeliveryMethods';
 import { usePochtaCheckout, pochtaPeriod, type PochtaOffice } from '~/composables/usePochtaCheckout';
@@ -1069,24 +1070,6 @@ watch(() => props.recipient?.phone, (phone, previousPhone) => {
 });
 
 // ─── Утилиты форматирования ───────────────────────────────────────────────────
-const formatDeliveryDate = (date: string): string => {
-  if (!date) return '';
-  const parsed = new Date(date);
-  if (Number.isNaN(parsed.getTime())) return date;
-  return parsed.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
-};
-
-const formatDeliveryInterval = (interval: { from: string; to: string }): string => {
-  const formatTime = (date: string): string => {
-    const parsed = new Date(date);
-    return Number.isNaN(parsed.getTime())
-      ? date
-      : parsed.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-  };
-
-  return `${formatTime(interval.from)}–${formatTime(interval.to)}`;
-};
-
 const formatPrice = (price: number): string => {
   return new Intl.NumberFormat('ru-RU').format(Math.round(price));
 };

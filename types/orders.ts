@@ -1,3 +1,4 @@
+import type { DeliveryTerm } from '~/utils/deliveryTerm';
 /** Receipt snapshots returned by GET /orders/user. Prices are line totals. */
 export interface OrderHistoryItem {
     id: number;
@@ -33,6 +34,7 @@ export interface Order {
     delivery_address: string | null;
     delivery_method: string | null;
     delivery_target: string | null;
+    delivery_term?: DeliveryTerm | null;
     tracking_number: string | null;
     tracking_url: string | null;
 }
