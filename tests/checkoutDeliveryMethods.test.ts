@@ -9,6 +9,7 @@ const methods = [
     { id: 19, name: 'Постамат СДЭК', delivery_type_code: 'cdek_postamat' },
     { id: 7, name: 'Почта России', delivery_type_code: 'russian_post' },
     { id: 5, name: 'Почта РФ: в отделение', delivery_type_code: 'russian_post_office' },
+    { id: 20, name: 'Почта РФ: Постамат', delivery_type_code: 'russian_post_postamat' },
     { id: 6, name: 'Почта РФ: Курьер', delivery_type_code: 'russian_post_courier' },
     { id: 9, name: 'Почта РФ: международная в пвз', delivery_type_code: 'international_pickup' },
     { id: 10, name: 'Почта РФ: международная курьер', delivery_type_code: 'international_courier' },
@@ -17,10 +18,10 @@ const methods = [
 const codes = (list: Array<{ delivery_type_code?: string }>) => list.map((m) => m.delivery_type_code);
 
 describe('availableCheckoutDeliveryMethods', () => {
-    it('offers CDEK, Yandex and all four Russian Post methods in checkout order for Russia', () => {
+    it('offers CDEK, Yandex and all five Russian Post methods in checkout order for Russia', () => {
         expect(codes(availableCheckoutDeliveryMethods(methods, 'RU'))).toEqual([
             'cdek_pickup', 'cdek_courier', 'cdek_postamat', 'yandex_pickup', 'yandex_courier',
-            'russian_post_office', 'russian_post_courier', 'international_pickup', 'international_courier',
+            'russian_post_office', 'russian_post_postamat', 'russian_post_courier', 'international_pickup', 'international_courier',
         ]);
     });
 
@@ -30,18 +31,18 @@ describe('availableCheckoutDeliveryMethods', () => {
         expect(codes(availableCheckoutDeliveryMethods(methods, undefined))).toContain('yandex_pickup');
     });
 
-    it.each(['EE', 'BY', 'KZ', 'KG'])('hides only Yandex for %s: CDEK and all four Russian Post methods stay', (country) => {
+    it.each(['EE', 'BY', 'KZ', 'KG'])('hides only Yandex for %s: CDEK and all five Russian Post methods stay', (country) => {
         expect(codes(availableCheckoutDeliveryMethods(methods, country))).toEqual([
             'cdek_pickup', 'cdek_courier', 'cdek_postamat',
-            'russian_post_office', 'russian_post_courier', 'international_pickup', 'international_courier',
+            'russian_post_office', 'russian_post_postamat', 'russian_post_courier', 'international_pickup', 'international_courier',
         ]);
     });
 
-    it('shows the same four Russian Post methods for any country (the hint explains a mismatch)', () => {
+    it('shows the same five Russian Post methods for any country (the hint explains a mismatch)', () => {
         const post = (country: string) => codes(availableCheckoutDeliveryMethods(methods, country)).filter((code) => /^(russian_post_|international_)/.test(String(code)));
 
         expect(post('RU')).toEqual(post('DE'));
-        expect(post('')).toHaveLength(4);
+        expect(post('')).toHaveLength(5);
     });
 
     it('drops methods that are not offered in checkout at all', () => {

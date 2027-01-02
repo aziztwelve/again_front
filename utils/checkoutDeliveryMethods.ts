@@ -6,13 +6,13 @@
  * (заказ 41484, Эстония). СДЭК ездит и в Беларусь, Казахстан, Киргизию, поэтому его способы
  * остаются для любой страны.
  *
- * Почта России: все четыре способа показываются при любой стране. «В отделение» и «Курьер» считаются
+ * Почта России: все пять способов показываются при любой стране. «В отделение», «Постамат» и «Курьер» считаются
  * только по России, «международная в пвз» и «международная курьер» — только не в Россию (у Почты это
  * разные тарифы). Если страна способу не подходит, покупатель видит подсказку (composables/usePochtaCheckout.ts).
  */
 
-/** Способы Почты России: два по России и два международных. */
-export const POCHTA_DELIVERY_CODES = ['russian_post_office', 'russian_post_courier', 'international_pickup', 'international_courier'];
+/** Способы Почты России: три по России и два международных. */
+export const POCHTA_DELIVERY_CODES = ['russian_post_office', 'russian_post_postamat', 'russian_post_courier', 'international_pickup', 'international_courier'];
 
 export const CHECKOUT_DELIVERY_CODES = [
     'cdek_pickup', 'cdek_courier', 'cdek_postamat', 'yandex_pickup', 'yandex_courier',

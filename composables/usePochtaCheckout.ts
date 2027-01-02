@@ -1,7 +1,7 @@
 /**
- * Почта России в чекауте: отделения, тарифы и данные доставки для заказа.
+ * Почта России в чекауте: отделения и постаматы, тарифы и данные доставки для заказа.
  *
- * Способы (коды delivery_methods): russian_post_office (в отделение), russian_post_courier (курьер),
+ * Способы (коды delivery_methods): russian_post_office (в отделение), russian_post_postamat (постамат), russian_post_courier (курьер),
  * international_pickup и international_courier (за границу). Бэкенд: /public/delivery/pochta/*.
  * Цена и срок приходят от бэкенда; при создании заказа он ещё раз пересчитывает тариф сам.
  */
@@ -16,6 +16,9 @@ export interface PochtaOffice {
     longitude: number;
     distance_km: number | null;
     hours: string;
+    /** Только у постаматов: он может стоять в соседнем городе, и отправление оформляется на его город. */
+    city?: string;
+    region?: string;
 }
 
 export interface PochtaTariff {
@@ -32,6 +35,7 @@ export interface PochtaTariff {
 
 const DELIVERY_TYPE: Record<string, string> = {
     russian_post_office: 'office',
+    russian_post_postamat: 'postamat',
     russian_post_courier: 'courier',
     international_pickup: 'international_pickup',
     international_courier: 'international_courier',
@@ -65,16 +69,19 @@ export function usePochtaCheckout(options: Options) {
     const cartStore = useCartStore();
 
     const isOffice = computed(() => code.value === 'russian_post_office');
+    const isPostamat = computed(() => code.value === 'russian_post_postamat');
+    /** Покупатель выбирает точку на карте: отделение или постамат. */
+    const needsPoint = computed(() => isOffice.value || isPostamat.value);
     const isCourier = computed(() => code.value === 'russian_post_courier');
     const isInternational = computed(() => code.value === 'international_pickup' || code.value === 'international_courier');
     const isPochta = computed(() => isPochtaCode(code.value));
     const country = computed(() => (countryCode.value || 'RU').toUpperCase());
 
-    // Все четыре способа видны при любой стране, но считаются только в «своей»: иначе объясняем, что выбрать.
+    // Все способы видны при любой стране, но считаются только в «своей»: иначе объясняем, что выбрать.
     const countryHint = computed(() => {
         if (!isPochta.value) return '';
         if (isInternational.value && country.value === 'RU') {
-            return 'Международная доставка Почтой России — для заказов за пределы России. Для доставки по России выберите «Почта РФ: в отделение» или «Почта РФ: Курьер».';
+            return 'Международная доставка Почтой России — для заказов за пределы России. Для доставки по России выберите «Почта РФ: в отделение», «Почта РФ: Постамат» или «Почта РФ: Курьер».';
         }
         if (!isInternational.value && country.value !== 'RU') {
             return 'Этот способ работает только по России. Для доставки в другую страну выберите «Почта РФ: международная в пвз» или «Почта РФ: международная курьер».';
@@ -145,7 +152,10 @@ export function usePochtaCheckout(options: Options) {
             delivery_type: DELIVERY_TYPE[code.value],
             ...tariff,
             destination: destination(),
-            pvz: office ? { code: office.code, type: office.type, address: office.address, coordinates: [office.longitude, office.latitude] } : null,
+            pvz: office ? {
+                code: office.code, type: office.type, address: office.address, city: office.city || undefined, region: office.region || undefined,
+                coordinates: [office.longitude, office.latitude],
+            } : null,
         });
         // «Итого» берёт цену доставки из этого хранилища; правил бесплатной доставки для Почты пока нет.
         freeShipping.setSelected(`pochta:${code.value}:${tariff.tariff_code}`, tariff.price);
@@ -153,7 +163,7 @@ export function usePochtaCheckout(options: Options) {
 
     const fetchTariffs = async () => {
         if (!isPochta.value || countryHint.value) return;
-        const canCalculate = isOffice.value
+        const canCalculate = needsPoint.value
             ? !!selectedOffice.value
             : isCourier.value
                 ? !!(cityName.value && address.value)
@@ -187,20 +197,21 @@ export function usePochtaCheckout(options: Options) {
     };
 
     const loadOffices = async () => {
-        if (!isOffice.value || !cityName.value || countryHint.value) return;
+        if (!needsPoint.value || !cityName.value || countryHint.value) return;
         const run = ++officesRun;
+        const kind = isPostamat.value ? 'postamats' : 'offices';
         officesLoading.value = true;
         officesError.value = '';
         try {
-            const response = await apiFetch<{ success: boolean; offices: PochtaOffice[] }>('/public/delivery/pochta/offices', {
+            const response = await apiFetch<{ success: boolean; offices?: PochtaOffice[]; postamats?: PochtaOffice[] }>(`/public/delivery/pochta/${kind}`, {
                 query: { city: cityName.value },
             });
             if (run !== officesRun) return;
-            offices.value = response.offices ?? [];
+            offices.value = response[kind] ?? [];
         } catch (e: any) {
             if (run !== officesRun) return;
             offices.value = [];
-            officesError.value = messageOf(e, 'Не удалось загрузить отделения Почты России.');
+            officesError.value = messageOf(e, `Не удалось загрузить ${kind === 'postamats' ? 'постаматы' : 'отделения'} Почты России.`);
         } finally {
             if (run === officesRun) officesLoading.value = false;
         }
@@ -217,14 +228,14 @@ export function usePochtaCheckout(options: Options) {
         if (!isPochtaCode(next) && !isPochtaCode(previous)) return;
         reset();
         if (isPochtaCode(next)) {
-            if (isOffice.value) loadOffices();
+            if (needsPoint.value) loadOffices();
             else if (isInternational.value) fetchTariffs();
         }
     });
 
     let officesTimer: ReturnType<typeof setTimeout> | null = null;
     watch(cityName, () => {
-        if (!isOffice.value) return;
+        if (!needsPoint.value) return;
         reset();
         if (officesTimer) clearTimeout(officesTimer);
         officesTimer = setTimeout(loadOffices, 350);
@@ -242,7 +253,7 @@ export function usePochtaCheckout(options: Options) {
         if (!isPochta.value) return;
         reset();
         if (isInternational.value) fetchTariffs();
-        else if (isOffice.value) loadOffices();
+        else if (needsPoint.value) loadOffices();
     });
 
     // Другой состав корзины — другой вес и стоимость, пересчитываем.
@@ -251,12 +262,12 @@ export function usePochtaCheckout(options: Options) {
     });
 
     onMounted(() => {
-        if (isOffice.value) loadOffices();
+        if (needsPoint.value) loadOffices();
         else if (isInternational.value) fetchTariffs();
     });
 
     return {
-        isPochta, isOffice, isCourier, isInternational, countryHint,
+        isPochta, needsPoint, isPostamat, isCourier, isInternational, countryHint,
         offices, officesLoading, officesError, selectedOffice, modalOpen,
         tariffs, selectedTariff, loading, error,
         chooseOffice, selectTariff, fetchTariffs,

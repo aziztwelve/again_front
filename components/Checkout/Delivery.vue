@@ -29,7 +29,7 @@
       <!-- Адрес: для ПВЗ подставляется автоматически, для курьера — обязателен (улица + дом) -->
       <FormInput
           name="address"
-          :placeholder="isPickupDelivery ? `Адрес (заполняется при выборе ${isPochtaOffice ? 'отделения' : 'ПВЗ'})` : 'Улица, дом*'"
+          :placeholder="isPickupDelivery ? `Адрес (заполняется при выборе ${isPochtaPostamat ? 'постамата' : isPochtaPoint ? 'отделения' : 'ПВЗ'})` : 'Улица, дом*'"
           :readonly="isPickupDelivery"
           v-model="address"
       />
@@ -137,27 +137,27 @@
           <span class="checkout__yandex-hint-icon">🌍</span>
           {{ pochtaCountryHint }}
         </div>
-        <template v-else-if="isPochtaOffice">
+        <template v-else-if="isPochtaPoint">
           <div v-if="!cityName" class="checkout__yandex-hint">
             <span class="checkout__yandex-hint-icon">📍</span>
-            Укажите населённый пункт, чтобы выбрать отделение Почты России.
+            Укажите населённый пункт, чтобы выбрать {{ pochtaPointText.one }} Почты России.
           </div>
           <div v-else-if="pochtaOfficesLoading" class="checkout__yandex-loading">
             <span class="checkout__yandex-loading-spinner"></span>
-            Ищем отделения Почты России...
+            Ищем {{ pochtaPointText.many }} Почты России...
           </div>
           <div v-else-if="pochtaOfficesError" class="checkout__yandex-error">{{ pochtaOfficesError }}</div>
           <div v-else-if="!pochtaOffices.length" class="checkout__yandex-hint">
-            В этом населённом пункте не нашли отделений Почты России. Выберите другой способ доставки или населённый пункт.
+            В этом населённом пункте не нашли {{ pochtaPointText.ofMany }} Почты России. Выберите другой способ доставки или населённый пункт.
           </div>
           <template v-else>
             <button v-if="!pochtaSelectedOffice" type="button" class="checkout__delivery-map-btn btn _border _thin" @click="pochtaModalOpen = true">
-              Выбрать отделение
+              Выбрать {{ pochtaPointText.one }}
             </button>
             <div v-else class="checkout__selected-pvz">
               <div class="checkout__selected-pvz-header">
                 <span class="checkout__selected-pvz-icon">✓</span>
-                <span class="checkout__selected-pvz-title">Отделение Почты России {{ pochtaSelectedOffice.code }}</span>
+                <span class="checkout__selected-pvz-title">{{ pochtaPointText.title }} Почты России {{ pochtaSelectedOffice.code }}</span>
                 <button type="button" class="checkout__selected-pvz-change" @click="pochtaModalOpen = true">Изменить</button>
               </div>
               <div class="checkout__selected-pvz-address">{{ pochtaSelectedOffice.address }}</div>
@@ -280,7 +280,7 @@
         @close="showPvzModal = false"
         @select="onPvzSelect"
     />
-    <CheckoutCdekPvzModal :is-open="pochtaModalOpen" :points="pochtaModalPoints" :selected-code="pochtaSelectedOffice?.code" title="Отделения Почты России" dialog-label="Выбор отделения Почты России" empty-text="Отделения не найдены. Измените запрос или населённый пункт." confirm-label="Выбрать это отделение" @close="pochtaModalOpen = false" @select="onPochtaOfficePicked" />
+    <CheckoutCdekPvzModal :is-open="pochtaModalOpen" :points="pochtaModalPoints" :selected-code="pochtaSelectedOffice?.code" :title="`${pochtaPointText.titles} Почты России`" :dialog-label="`${pochtaPointText.titles} Почты России`" :empty-text="`${pochtaPointText.titles} не найдены. Измените запрос или населённый пункт.`" :confirm-label="pochtaPointText.confirm" @close="pochtaModalOpen = false" @select="onPochtaOfficePicked" />
     <CheckoutCdekPvzModal :is-open="showCdekPvzModal" :points="cdekPvzPoints" :nearby="cdekPvzNearby" :point-type="currentCode === 'cdek_postamat' ? 'POSTAMAT' : 'PVZ'" :selected-code="selectedCdekPvzCode" @close="showCdekPvzModal = false" @select="onCdekPvzSelect" />
   </div>
 </template>
@@ -507,7 +507,7 @@ const isCdekDelivery = computed(() => isCdekPickup.value || isCdekCourier.value)
 // ─── Почта России ─────────────────────────────────────────────────────────────
 // Отделения, тарифы и данные доставки ведёт composables/usePochtaCheckout.ts.
 const {
-  isPochta, isOffice: isPochtaOffice, isCourier: isPochtaCourier, isInternational: isPochtaInternational, countryHint: pochtaCountryHint,
+  isPochta, needsPoint: isPochtaPoint, isPostamat: isPochtaPostamat, isCourier: isPochtaCourier, isInternational: isPochtaInternational, countryHint: pochtaCountryHint,
   offices: pochtaOffices, officesLoading: pochtaOfficesLoading, officesError: pochtaOfficesError,
   selectedOffice: pochtaSelectedOffice, modalOpen: pochtaModalOpen,
   tariffs: pochtaTariffs, selectedTariff: pochtaSelectedTariff, loading: pochtaLoading, error: pochtaError,
@@ -525,9 +525,12 @@ const {
   },
   onDeliveryData: (data) => { pochtaDeliveryData.value = data; },
 });
+const pochtaPointText = computed(() => isPochtaPostamat.value
+  ? { one: 'постамат', many: 'постаматы', ofMany: 'постаматов', title: 'Постамат', titles: 'Постаматы', confirm: 'Выбрать этот постамат' }
+  : { one: 'отделение', many: 'отделения', ofMany: 'отделений', title: 'Отделение', titles: 'Отделения', confirm: 'Выбрать это отделение' });
 const pochtaModalPoints = computed(() => pochtaOffices.value.map((office) => ({
   code: office.code,
-  name: `Отделение ${office.code}`,
+  name: `${pochtaPointText.value.title} ${office.code}`,
   work_time: office.hours,
   type: office.type,
   location: { address: office.address, latitude: office.latitude, longitude: office.longitude },
@@ -537,7 +540,7 @@ const onPochtaOfficePicked = (point: { code: string }) => {
   if (office) choosePochtaOffice(office);
 };
 
-const isPickupDelivery = computed(() => isYandexPickup.value || isCdekPickup.value || isPochtaOffice.value);
+const isPickupDelivery = computed(() => isYandexPickup.value || isCdekPickup.value || isPochtaPoint.value);
 
 // Для курьера нужны населённый пункт и адрес.
 const canCalculateYandex = computed(() =>

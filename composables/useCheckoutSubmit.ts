@@ -150,6 +150,9 @@ export function useCheckoutSubmit(deps: CheckoutSubmitDeps) {
             if (String(form.delivery_method_code) === 'russian_post_office' && !form.pochta_delivery_data?.pvz) {
                 missing.push('отделение Почты России (кнопка «Выбрать отделение»)');
             }
+            if (String(form.delivery_method_code) === 'russian_post_postamat' && !form.pochta_delivery_data?.pvz) {
+                missing.push('постамат Почты России (кнопка «Выбрать постамат»)');
+            }
             if (!form.pochta_delivery_data?.tariff_code) {
                 missing.push('вариант доставки Почтой России (выберите тариф под адресом)');
             }
