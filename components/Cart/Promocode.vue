@@ -98,6 +98,9 @@ const checkAndApplyPromoCode = async () => {
     const {data, error} = await cart.validatePromoCode(promoCodeInput.value.trim());
 
     if (error.value) {
+      // После перезагрузки страницы товары в корзине ещё хранят цену с этим промокодом. В заказ отклонённый код
+      // не уйдёт, поэтому возвращаем цены без него: иначе покупатель видит скидку, а заказ не оформляется.
+      cart.removePromoFromCart();
       cart.promoMessage = error.value.data?.message || 'Промокод недействителен';
       cart.promoClass = 'error';
       cart.promoType = 'error';
